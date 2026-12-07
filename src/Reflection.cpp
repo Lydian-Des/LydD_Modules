@@ -71,7 +71,7 @@ struct ReflectModule : Module
         NUM_LIGHTS
     };
 
-
+    #include "Theme/PanelVars.h"
 
     int currentPolyphony = 1;
     int currentBanks = 1;
@@ -105,7 +105,7 @@ struct ReflectModule : Module
             configOutput(MAIN_OUTPUT + p, "Main");
             configOutput(INVERT_OUTPUT + p, "Inverted");
         }
-
+        #include "Theme/setDefaultInit.h"
     }
 
     
@@ -191,7 +191,8 @@ struct ReflectModule : Module
 
     json_t* dataToJson() override {
         json_t* rootJ = json_object();
-
+        json_t* panelJ = json_integer(currPanel);
+        json_object_set_new(rootJ, "Panel", panelJ);
         json_t* mode1J = json_boolean(MirMode[0]);
         json_t* mode2J = json_boolean(MirMode[1]);
         json_object_set_new(rootJ, "mode1", mode1J);
@@ -201,7 +202,8 @@ struct ReflectModule : Module
     }
 
     void dataFromJson(json_t* rootJ) override {
-       
+        json_t* panelJ = json_object_get(rootJ, "Panel");
+        if (panelJ) currPanel = json_integer_value(panelJ);
         json_t* mode1J = json_object_get(rootJ, "mode1");
         if (mode1J) MirMode[0] = json_boolean_value(mode1J);
         json_t* mode2J = json_object_get(rootJ, "mode2");
@@ -251,11 +253,6 @@ struct BarLight : ModuleLightWidget {
         // Derived from LightWidget::drawLight()
         if (module) {
             float colflag = module->wrapCount[which];
-            /*this->color.a = 55;
-
-            this->color.r = module->visData[which * 2 + side];
-            this->color.g = colflag / 23.f;
-            this->color.b = 1 - 1.f / (colflag);*/
             this->color = nvgHSL(0.43 + colflag / 8.f, 0.7, 0.5 - module->visData[(which * 2) + side]);
 
         }
@@ -264,11 +261,6 @@ struct BarLight : ModuleLightWidget {
             nvgRect(args.vg, 0, 0, this->box.size.x, this->box.size.y);
             nvgFillColor(args.vg, this->color);
             nvgFill(args.vg);
-            /*nvgMoveTo(args.vg, this->lineStart.x, this->lineStart.y);
-            nvgLineTo(args.vg, this->lineEnd.x, this->lineEnd.y);
-            nvgStrokeColor(args.vg, this->color);
-            nvgStrokeWidth(args.vg, 1.9);
-            nvgStroke(args.vg);*/
     }
 };
 
@@ -277,10 +269,13 @@ struct ReflectPanelWidget : ModuleWidget {
 
     //include struct for logo here so it has modules name
     #include "Theme/LogoLight.h"
+    std::string panel;
 
     ReflectPanelWidget(ReflectModule* module) {
         setModule(module);
-		setPanel(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Reflect_panel.svg")));
+        panel = PANEL;
+        //set panel on init
+        #include "Theme/initChoosePanel.h"
 
 		addChild(createWidget<ScrewSilver>(Vec(15, 0)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 0)));
@@ -293,15 +288,15 @@ struct ReflectPanelWidget : ModuleWidget {
             addChild(createLight<MediumLight<BlueLight>>(Vec(72.5, 162.1 + (bdy * b)), module, ReflectModule::LOOP_LIGHT + b));
 
 
-            addParam(createParam<RoundLargeBlackKnob>(Vec(12.7, 70.6 + (bdy * b)), module, ReflectModule::WINDOW_SIZE_PARAM + b));
-            addParam(createParam<RoundLargeBlackKnob>(Vec(69.5, 70.6 + (bdy * b)), module, ReflectModule::WINDOW_OFFSET_PARAM + b));
-            addParam(createParam<RoundSmallBlackKnob>(Vec(71, 122.9 + (bdy * b)), module, ReflectModule::CURVE_PARAM + b));
+            addParam(createParam<LargePurpleKnob>(Vec(12.7, 70.6 + (bdy * b)), module, ReflectModule::WINDOW_SIZE_PARAM + b));
+            addParam(createParam<LargePurpleKnob>(Vec(69.5, 70.6 + (bdy * b)), module, ReflectModule::WINDOW_OFFSET_PARAM + b));
+            addParam(createParam<SmallPurpleKnob>(Vec(71, 122.9 + (bdy * b)), module, ReflectModule::CURVE_PARAM + b));
 
             addParam(createParam<VCVButton>(Vec(50.6, 156.6 + (bdy * b)), module, ReflectModule::MIRROR_BUTTON + b));
 
-            addInput(createInput<PurplePort>(Vec(7, 154.1 + (bdy * b)), module, ReflectModule::WSIZE_INPUT + b));
-            addInput(createInput<PurplePort>(Vec(89.3, 154.1 + (bdy * b)), module, ReflectModule::WOFFSET_INPUT + b));
-            addInput(createInput<PurplePort>(Vec(25.9, 120.5 + (bdy * b)), module, ReflectModule::CURVE_INPUT + b));
+            addInput(createInput<SmallSilverPort>(Vec(10, 157.1 + (bdy * b)), module, ReflectModule::WSIZE_INPUT + b));
+            addInput(createInput<SmallSilverPort>(Vec(92.3, 157.1 + (bdy * b)), module, ReflectModule::WOFFSET_INPUT + b));
+            addInput(createInput<SmallSilverPort>(Vec(28.9, 123.5 + (bdy * b)), module, ReflectModule::CURVE_INPUT + b));
             addInput(createInput<PurplePort>(Vec(48.2, 184.9 + (bdy * b)), module, ReflectModule::SIGNAL_INPUT + b));
 
             addOutput(createOutput<PurplePort>(Vec(7.0, 184.9 + (bdy * b)), module, ReflectModule::MAIN_OUTPUT + b));
@@ -325,6 +320,24 @@ struct ReflectPanelWidget : ModuleWidget {
             #include "Theme/LogoChild.h"
 
         }
+    }
+
+    //give struct to menu containing panel options
+    #include "Theme/PanelList.h" 
+
+    void appendContextMenu(Menu* menu) override {
+        ReflectModule* module = dynamic_cast<ReflectModule*>(this->module);
+        assert(module);
+
+        #include "Theme/CreatePanelMenu.h"
+    }
+
+    void step() override {
+        if (module) {
+            //change panel 
+            #include "Theme/UpdatePanel.h"
+        }
+        Widget::step();
     }
 
 };

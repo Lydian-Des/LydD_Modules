@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="150"
+   height="380"
+   viewBox="0 0 39.6875 100.54167"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   sodipodi:docname="Fruitiger.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     inkscape:zoom="1.0921054"
+     inkscape:cx="90.650591"
+     inkscape:cy="144.67468"
+     inkscape:window-width="1147"
+     inkscape:window-height="1032"
+     inkscape:window-x="136"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1">
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient2"
+       id="linearGradient57"
+       x1="68.350403"
+       y1="249.41608"
+       x2="51.649632"
+       y2="130.58392"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="scale(0.33072917,0.26458334)" />
+    <linearGradient
+       id="linearGradient2"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#275a26;stop-opacity:1;"
+         offset="0"
+         id="stop55" />
+      <stop
+         style="stop-color:#b2d7f3;stop-opacity:1;"
+         offset="0.88"
+         id="stop56" />
+    </linearGradient>
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient62"
+       id="linearGradient64"
+       gradientUnits="userSpaceOnUse"
+       x1="11.975751"
+       y1="320.03473"
+       x2="40.024239"
+       y2="366.71527"
+       gradientTransform="matrix(0.17712249,0,0,0.26685198,5.4550953,-66.504413)" />
+    <linearGradient
+       id="linearGradient62"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#3b6746;stop-opacity:0.47191012;"
+         offset="0"
+         id="stop62" />
+      <stop
+         style="stop-color:#131749;stop-opacity:1;"
+         offset="0.5"
+         id="stop79" />
+      <stop
+         style="stop-color:#3b6746;stop-opacity:0.57865167;"
+         offset="1"
+         id="stop63" />
+    </linearGradient>
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient82"
+       id="linearGradient80"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(0.16685043,0,0,0.19336624,15.876173,2.9528737)"
+       x1="11.975751"
+       y1="320.03473"
+       x2="40.024239"
+       y2="366.71527" />
+    <linearGradient
+       id="linearGradient82"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#538e61;stop-opacity:0.47191012;"
+         offset="0"
+         id="stop80" />
+      <stop
+         style="stop-color:#b9d8c0;stop-opacity:0.50561798;"
+         offset="1"
+         id="stop82" />
+    </linearGradient>
+  </defs>
+  <g
+     inkscape:label="Fruitiger_Blank"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <path
+       id="rect3-8"
+       style="display:inline;fill:url(#linearGradient57);stroke-width:2.07069px;stroke-linecap:round"
+       inkscape:label="Fruit_BG"
+       d="M 0,0 H 39.6875 V 100.54167 H 0 Z" />
+    <path
+       id="rect63"
+       style="display:inline;fill:none;stroke:url(#linearGradient64);stroke-width:0.84419;stroke-linecap:round;paint-order:markers stroke fill"
+       inkscape:label="inputBubble"
+       d="M 8.3739309,9.4816856 H 22.861061 c 1.200001,0 2.166067,1.3234604 2.166067,2.9674004 v 15.613495 c 0,1.64394 -0.966066,2.967401 -2.166067,2.967401 H 8.3739309 c -1.2000009,0 -2.1660666,-1.323461 -2.1660666,-2.967401 V 12.449086 c 0,-1.64394 0.9660657,-2.9674004 2.1660666,-2.9674004 z" />
+    <path
+       id="rect80"
+       style="display:inline;fill:none;stroke:url(#linearGradient80);stroke-width:0.975519;stroke-linecap:round;paint-order:markers stroke fill"
+       inkscape:label="outputBubble"
+       d="m 18.62574,58.013916 h 13.646965 c 1.130408,0 2.040447,1.07884 2.040447,2.418923 v 10.776477 c 0,1.340083 -0.910039,2.418923 -2.040447,2.418923 H 18.62574 c -1.130408,0 -2.040447,-1.07884 -2.040447,-2.418923 V 60.432839 c 0,-1.340083 0.910039,-2.418923 2.040447,-2.418923 z" />
+  </g>
+</svg>

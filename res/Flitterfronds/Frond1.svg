@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="21.023001"
+   height="14.245"
+   viewBox="0 0 5.5623358 3.7689896"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   sodipodi:docname="Fruit1.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     inkscape:zoom="11.313709"
+     inkscape:cx="6.187184"
+     inkscape:cy="2.9168153"
+     inkscape:window-width="1261"
+     inkscape:window-height="1032"
+     inkscape:window-x="643"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1">
+    <linearGradient
+       id="swatch57"
+       inkscape:swatch="solid">
+      <stop
+         style="stop-color:#87f4bd;stop-opacity:1;"
+         offset="0"
+         id="stop57" />
+    </linearGradient>
+    <inkscape:path-effect
+       effect="bspline"
+       id="path-effect56"
+       is_visible="true"
+       lpeversion="1.3"
+       weight="33.333333"
+       steps="2"
+       helper_size="0"
+       apply_no_weight="true"
+       apply_with_weight="true"
+       only_selected="false"
+       uniform="false" />
+    <inkscape:path-effect
+       effect="bspline"
+       id="path-effect55"
+       is_visible="true"
+       lpeversion="1.3"
+       weight="33.333333"
+       steps="2"
+       helper_size="0"
+       apply_no_weight="true"
+       apply_with_weight="true"
+       only_selected="false"
+       uniform="false" />
+    <inkscape:path-effect
+       effect="bspline"
+       id="path-effect54"
+       is_visible="true"
+       lpeversion="1.3"
+       weight="33.333333"
+       steps="2"
+       helper_size="0"
+       apply_no_weight="true"
+       apply_with_weight="true"
+       only_selected="false"
+       uniform="false" />
+    <inkscape:path-effect
+       effect="bspline"
+       id="path-effect17"
+       is_visible="true"
+       lpeversion="1.3"
+       weight="33.333333"
+       steps="2"
+       helper_size="0"
+       apply_no_weight="true"
+       apply_with_weight="true"
+       only_selected="false"
+       uniform="false" />
+    <inkscape:path-effect
+       effect="bspline"
+       id="path-effect16"
+       is_visible="true"
+       lpeversion="1.3"
+       weight="33.333333"
+       steps="2"
+       helper_size="0"
+       apply_no_weight="true"
+       apply_with_weight="true"
+       only_selected="false"
+       uniform="false" />
+    <inkscape:path-effect
+       effect="spiro"
+       id="path-effect15"
+       is_visible="true"
+       lpeversion="1" />
+    <inkscape:path-effect
+       effect="bspline"
+       id="path-effect14"
+       is_visible="true"
+       lpeversion="1.3"
+       weight="33.333333"
+       steps="2"
+       helper_size="0"
+       apply_no_weight="true"
+       apply_with_weight="true"
+       only_selected="false"
+       uniform="false" />
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="matrix(0.27559643,0,0,0.27988982,-0.27559643,-0.38266186)">
+    <path
+       style="display:inline;fill:#10b66f;fill-opacity:1;stroke:none;stroke-width:2.10215;stroke-linecap:round;stroke-linejoin:bevel;stroke-opacity:1;paint-order:markers stroke fill"
+       d="M 6.4725601,14.833605 C 4.8202321,8.4476695 -0.67596774,9.5517756 1.5041443,9.3193327 c 2.1801143,-0.2324146 6.600679,3.4167093 6.600679,3.4167093 0,0 -0.3091638,-1.313815 -1.6322632,-3.4167093 C 4.9878525,6.959587 1.545594,5.1075402 2.0475624,5.3465436 2.5025993,5.563351 5.3211636,6.3057616 7.1352559,8.2840643 9.12462,10.453537 10.097077,12.846057 10.097077,12.736042 c 0,-0.172614 0.169759,-2.501723 0.129101,-5.3625972 -0.04234,-2.9731874 -0.118516,-6.4903264 0,-5.951054 0.457017,2.0794795 0.969263,4.2987139 1.478835,6.2102586 0.814238,3.0544086 1.458477,5.0127936 1.65306,4.8488856 0.08324,-0.06995 0.257413,-2.6055551 1.31733,-4.8488856 0.693474,-1.4677205 3.987263,-2.8212378 3.751523,-2.7211764 -0.470021,0.1998012 -1.963297,1.7138987 -2.61555,3.2464771 -0.846452,1.9889659 -0.769673,4.0931649 -0.619619,3.9604239 0.212313,-0.187861 5.03806,-3.4473461 5.957662,-3.4647871 0.436146,-0.00851 -3.499275,2.3100601 -4.021731,3.0142991 -0.957814,1.291004 -1.935931,3.165719 -1.935931,3.165719 z"
+       id="path172"
+       sodipodi:nodetypes="cscsssssssssssssscc" />
+  </g>
+</svg>

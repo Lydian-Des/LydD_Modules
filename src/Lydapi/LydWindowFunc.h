@@ -1,6 +1,4 @@
 #pragma once
-
-#include "LydBase.h"
 #include <array>
 #include <algorithm>
 
@@ -121,12 +119,121 @@ namespace Windower {
         float* getWindow() {
             return &this->Window[0];
         }
+        //input range r expected cap of input voltage (rescales to this)
+        T applyWindow(T in, float r = 5.f) {
+            int center = S / 2;
+            //0v = center, 5v = S, -5v = 0
+            T inasdex = (in * (center / r)) + center;
+            inasdex = rack::math::clamp(inasdex, (T)0, T(S - 1));
+            size_t dex = std::floor(inasdex);
+            float frac = inasdex - dex;
+            T curve = rack::math::crossfade(Window[dex], Window[dex + 1], frac);
+            //scale back from reduced range
+            curve *= r;
+            return curve;
+        }
 
         T* windowBlock(T* in) {
             applyWindowtoBlock(in, &this->Output[0], &this->Window[0], S);
             return &this->Output[0];
         }
     };
+
+    template<typename T = float, int L = 1024>
+    struct SaturateCurve {
+        enum CType {
+            FULL,
+            EVEN_HW, //half wave rectify
+            EVEN_FW, //full wave rectify
+            SIN,
+            NUM_CURVES
+        };
+
+        T CurveArray[L];
+        //as above, this sigmoid will only really be good for negative values of x
+        T sigmoid(T x) {
+            return 1.f / (1.f + EulerToPower(-x));
+        }
+        //run once at init, provided as constructor
+        void preComputeCurve(CType curve = FULL) {
+            switch (curve) {
+            default: {}
+            case FULL: {
+                for (int i = 0; i < L / 2; ++i) {
+                    //create phase from -5 to +5 that will only travel from -5 to 0
+                    T simInput = ((float)i / (float)L) * 10.f - 5.f;
+                    //use symmetric nature to ease things
+                    CurveArray[i] = sigmoid(simInput) * 2.f - 1.f;
+                    CurveArray[L - i - 1] = -CurveArray[i];
+                }
+                break;
+            }
+            case EVEN_HW: {
+                for (int i = 0; i < L / 2; ++i) {
+                    //create phase from -5 to +5
+                    T simInput = ((float)i / (float)L) * 10.f - 5.f;
+                    //the half wave version of even saturatio just cuts off negative voltages. harsh
+                    CurveArray[i] = 0;
+                    CurveArray[L - i - 1] = -(sigmoid(simInput) * 2.f - 1.f);
+                }
+                break;
+            }
+            case EVEN_FW: {
+                for (int i = 0; i < L / 2; ++i) {
+                    //create phase from -5 to +5
+                    T simInput = ((float)i / (float)L) * 10.f - 5.f;
+                    T sigm = sigmoid(simInput) * 2.f - 1.f;
+                    //full wave even is like bouncy ball
+                    CurveArray[i] = -sigm;
+                    CurveArray[L - i - 1] = -sigm;
+                }
+                break;
+            }
+            case SIN: {
+                for (int i = 0; i < L; ++i) {
+                    //create phase from -5 to +5
+                    //imprinting a sinusoid gives wavefoldery behavior 
+                    T simInput = ((float)i / (float)L) * 10.f - 5.f;
+                    T sigmee = sigmoid(simInput) * 2.f - 1.f;
+                    T sigm = rack::simd::sin(simInput / 5.f * _2_PI) / 2.f;
+                    sigm -= sigmee;
+                    CurveArray[i] = sigm;
+
+                }
+                break;
+            }
+            }
+        }
+        SaturateCurve() {
+            preComputeCurve();
+        }
+        SaturateCurve(CType curve) {
+            preComputeCurve(curve);
+        }
+
+        T getCurveDirect(int frame) {
+            int pt = frame % L;
+            return CurveArray[pt];
+        }
+
+        //maps input in range +-5v to location on curvePar that ranges +-1
+        //inputs beyond +-5v are capped
+
+        T applyCurve(T in, T tension) {
+            int center = L / 2;
+            //0v = center, 5v = L, -5v = 0
+            T inasdex = (in * (center / 5.f)) + center;
+            inasdex = rack::math::clamp(inasdex, (T)0, T(L - 1));
+            size_t dex = std::floor(inasdex);
+            float frac = inasdex - dex;
+            T curve = rack::math::crossfade(CurveArray[dex], CurveArray[dex + 1], frac);
+            curve = normalCurve(-1.f, 1.f, curve, tension);
+            //scale back from curvePar to input range capped at +-5v
+            curve *= 5.f;
+            return curve;
+        }
+    };
+
 
 }
 }

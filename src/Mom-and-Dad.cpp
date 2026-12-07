@@ -1,4 +1,3 @@
-
 #include "plugin.hpp"
 
 #define MODULE_NAME DadrasModule
@@ -328,9 +327,9 @@ struct DadrasModule : Module
         float inSpeed = (inputs[SPEED_INPUT].isConnected()) ? inputs[SPEED_INPUT].getVoltage(0) : 0.f;
         float parshiftSpeed = (params[SPEED_SHIFT_PARAM].value);
         float inshiftSpeed = (inputs[SPEED_SHIFT_INPUT].isConnected()) ? inputs[SPEED_SHIFT_INPUT].getVoltage(0) : 0.f;        
-        float basePitch = VoltToFreq(parSpeed + inSpeed, 0.0, refFreq);
-        float PitchL = VoltToFreq((parSpeed + inSpeed) - (parshiftSpeed + inshiftSpeed), 0.0, refFreq);
-        float PitchR = VoltToFreq((parSpeed + inSpeed) + (parshiftSpeed + inshiftSpeed), 0.0, refFreq);
+        float basePitch = VoltToFreq(parSpeed + inSpeed, 0.f, refFreq);
+        float PitchL = VoltToFreq((parSpeed + inSpeed) - (parshiftSpeed + inshiftSpeed), 0.f, refFreq);
+        float PitchR = VoltToFreq((parSpeed + inSpeed) + (parshiftSpeed + inshiftSpeed), 0.f, refFreq);
         Pitch = rack::simd::float_4{ basePitch, PitchL, PitchR, 0.f };
 
         float parSpread = params[SPREAD_PARAM].value;
@@ -867,32 +866,32 @@ struct DadrasWidget : ModuleWidget {
 
         addChild(createLightCentered<MediumLight<GreenRedLight>>(Vec(212, 74), module, DadrasModule::WTYPE_LIGHT));
 
-        addParam(createParam<RoundLargeBlackKnob>(Vec(82, 158), module, DadrasModule::SPEED_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(162, 200), module, DadrasModule::SPREAD_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(205, 120), module, DadrasModule::SPEED_SHIFT_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(202, 200), module, DadrasModule::TIME_PHASE_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(118, 205), module, DadrasModule::INFLUENCE_DAD_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(81, 205), module, DadrasModule::INFLUENCE_MOM_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(44, 156), module, DadrasModule::A_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(44, 186), module, DadrasModule::B_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(44, 216), module, DadrasModule::G_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(44, 246), module, DadrasModule::O_PARAM));
+        addParam(createParam<LargePurpleKnob>(Vec(82, 158), module, DadrasModule::SPEED_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(162, 200), module, DadrasModule::SPREAD_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(205, 120), module, DadrasModule::SPEED_SHIFT_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(202, 200), module, DadrasModule::TIME_PHASE_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(118, 205), module, DadrasModule::INFLUENCE_DAD_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(81, 205), module, DadrasModule::INFLUENCE_MOM_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(44, 156), module, DadrasModule::A_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(44, 186), module, DadrasModule::B_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(44, 216), module, DadrasModule::G_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(44, 246), module, DadrasModule::O_PARAM));
 
 
-        addParam(createParam<VCVButton>(Vec(11, 119.5), module, DadrasModule::SYNCH_BUTTON_PARAM));
-        addParam(createParam<VCVButton>(Vec(11, 60.5), module, DadrasModule::RESET_BUTTON_PARAM));
+        addParam(createParam<TinyButton>(Vec(13, 117.5), module, DadrasModule::SYNCH_BUTTON_PARAM));
+        addParam(createParam<TinyButton>(Vec(13, 58.5), module, DadrasModule::RESET_BUTTON_PARAM));
         addParam(createParam<PurpleSwitch>(Vec(208, 32), module, DadrasModule::AXIS_SWITCH_PARAM));
-        addParam(createParam<VCVButton>(Vec(210, 84), module, DadrasModule::WTYPE_BUTTON_PARAM));
+        addParam(createParam<TinyButton>(Vec(212, 82), module, DadrasModule::WTYPE_BUTTON_PARAM));
         addParam(createParam<VCVButton>(Vec(165, 162), module, DadrasModule::EDIT_BUTTON_PARAM));
 
         addInput(createInput<PurplePort>(Vec(130, 160), module, DadrasModule::SPEED_INPUT));
         addInput(createInput<PurplePort>(Vec(166, 242), module, DadrasModule::SPREAD_INPUT));
         addInput(createInput<PurplePort>(Vec(209, 162), module, DadrasModule::SPEED_SHIFT_INPUT));
         addInput(createInput<PurplePort>(Vec(204, 242), module, DadrasModule::TIME_PHASE_INPUT));
-        addInput(createInput<PurplePort>(Vec(118, 242), module, DadrasModule::INFLUENCE_DAD_INPUT));
-        addInput(createInput<PurplePort>(Vec(81, 242), module, DadrasModule::INFLUENCE_MOM_INPUT));
-        addInput(createInput<PurplePort>(Vec(9, 90), module, DadrasModule::SYNCH_INPUT));
-        addInput(createInput<PurplePort>(Vec(9, 31), module, DadrasModule::RESET_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(121, 245), module, DadrasModule::INFLUENCE_DAD_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(84, 245), module, DadrasModule::INFLUENCE_MOM_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(12, 93), module, DadrasModule::SYNCH_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(12, 34), module, DadrasModule::RESET_INPUT));
         addInput(createInput<PurplePort>(Vec(10, 156), module, DadrasModule::A_INPUT));
         addInput(createInput<PurplePort>(Vec(10, 186), module, DadrasModule::B_INPUT));
         addInput(createInput<PurplePort>(Vec(10, 216), module, DadrasModule::G_INPUT));

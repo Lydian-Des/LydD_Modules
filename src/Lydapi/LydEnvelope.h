@@ -5,6 +5,228 @@
 namespace LydD {
 namespace Envelope {
 	
+    
+    template<typename T = float, typename P = T>
+    struct Envelope_Follower {
+        T Env = 0.f;
+        T Peak;
+        LydD::Filter::Slew_Limiter<T> _follow;
+        LydD::Filter::Slew_Limiter<T> _peaklag;
+        void reset() {
+            _peaklag.reset();
+            _follow.reset();
+            Env = 0.f;
+        }
+        Envelope_Follower() {
+            reset();
+            _peaklag.Set_Slew_Time(T(5), T(10), 1.f / 44100.f);
+        }
+        //lag times in ms/v( just ms lol)
+        void Set_Lag(P rise, P fall, float st) {
+            _follow.Set_Slew_Time(rise, fall, st);
+
+        }
+        T process(T in) {
+            T posig = abs(in);// felse(in > T(0.f), in, T(0.f));
+            Env = _follow.process(posig);
+            T chk = Env;
+            Peak = ifelse(chk > Peak, Env, Peak);
+            Peak = ifelse(chk < T(0.01), Env, Peak);
+
+            Peak = _peaklag.process(Peak);
+
+            return Env / 4.f;
+        }
+        T Get_Peak() {
+            return Peak;
+        }
+    };
+
+    template<typename T = float>
+    struct Loopable_AR_Envelope {
+    private:
+        rack::dsp::BooleanTrigger _trigger;
+        rack::dsp::BooleanTrigger _looper;
+        rack::dsp::BooleanTrigger _EOC;
+        rack::dsp::PulseGenerator _EOCPulse;
+        //total time between triggers
+        rack::dsp::TTimer<T> _epoch;
+        //doesnt run during sustain to keep release happy
+        rack::dsp::TTimer<T> _interval;
+
+        T attack_time;
+        T release_time;
+        T total_time;
+        T attack_phase;
+        T release_phase;
+        T time_since_trigger;
+        T Env_elope;
+
+        bool is_triggered;
+        bool loop_mode;
+        bool Attacking;
+        bool Releasing;
+        bool EOC;
+        //true upon init, false once triggered, true again after envelope is over
+        bool is_finished;
+        bool self_start = true;
+        bool grab_EOC(float sampletime) {
+            bool eoc_trig = this->_EOC.process(this->Env_elope <= 0.001f);
+            this->_EOCPulse.process(sampletime);
+            if (eoc_trig) {
+                this->_EOCPulse.trigger(0.08f);
+            }
+            return this->_EOCPulse.isHigh();
+        }
+
+        void attack(T st) {
+            if (!this->Attacking) {
+                return;
+            }
+            else {
+                //fix releasephase to 0
+                this->release_phase = 0.f;
+                //cover for retrigger after attack was over
+                if (this->Releasing) {
+                    //shoudlnt matter do it anyawy
+                    this->Releasing = false;
+                    this->_interval.reset();
+                    T comp = this->Env_elope * this->attack_time;
+                    //adjust time directly
+                    this->_interval.time += (comp);
+                }
+                T atta = this->_interval.process(st);
+                this->attack_phase = atta / this->attack_time;
+                if (this->attack_phase >= 1.f) {
+                    this->Releasing = true;
+                    this->Attacking = false;
+                }
+                return;
+            }
+
+            return;
+
+        }
+        void release(T st) {
+            if (this->is_finished) {
+                this->attack_phase = 0.f;
+                this->release_phase = 0.f;
+                return;
+            }
+            else if (this->Releasing) {
+                T rele = this->_interval.process(st);
+                this->attack_phase = 0.f;
+                this->release_phase = (this->total_time - rele) / this->release_time;
+                if (this->release_phase <= 0.f) {
+                    this->release_phase = 0.f;
+                    this->Releasing = false;
+                    this->is_finished = true;
+                    _interval.reset();
+                }
+                return;
+            }
+
+            return;
+
+        }
+    public:
+
+        //give this one a child(params and delay set separately)
+        //do only once on init probly
+        void clear() {
+            attack_time = 0.5f;
+            release_time = 0.5f;
+            total_time = 1.f;
+            attack_phase = 0.f;
+            release_phase = 0.f;
+            Env_elope = 0.f;
+            time_since_trigger = 0.f;
+            is_finished = true;
+            _epoch.reset();
+            _interval.reset();
+            _EOCPulse.reset();
+        }
+        Loopable_AR_Envelope() {
+            clear();
+        }
+        ~Loopable_AR_Envelope() {
+        }
+
+        //a & r as actual desired time in seconds
+        void setAttackRelease(T a, T r) {
+            this->attack_time = a;
+            this->release_time = r;
+            this->total_time = a + r;
+        }
+        //different kind of set, take total time and proportion of attack length 0-1
+        void setProportionalTime(T time, T pro) {
+            this->total_time = time;
+            this->attack_time = time * pro;
+            this->release_time = time - this->attack_time;
+        }
+        void set_loop_mode(bool s) {
+            this->loop_mode = s;
+        }
+
+        //snd gate(t) as bool > whatever level threshold
+        // will retrigger if in looping mode
+        void trigger(bool t, T st) {
+            this->is_triggered = this->_trigger.process(t);
+            if (this->is_triggered) {
+                this->_epoch.reset();
+                this->Attacking = true;
+                this->is_finished = false;
+            }
+            this->time_since_trigger = this->_epoch.process(st);
+        }
+
+        void process(T st) {
+            if (loop_mode) {
+                if (self_start) {
+                    this->Releasing = false;
+                    this->Attacking = true;
+                    this->is_finished = false;
+                    self_start = false;
+                }
+                else {
+                    bool lop = this->_looper.process(this->is_finished);
+                    if (lop) {
+                        this->Attacking = true;
+                        this->is_finished = false;
+                    }
+                }
+            }
+            else {
+                self_start = true; //restart looping when turned back on
+            }
+            attack(st);
+            release(st);
+            this->Env_elope = this->attack_phase + this->release_phase;
+            this->EOC = this->grab_EOC(st);
+        }
+
+        T getEnvelope() {
+            return LydD::clamp(this->Env_elope, T(0), T(1));
+        }
+
+        bool trigger_moment() {
+            return this->is_triggered;
+        }
+        bool is_attacking() {
+            return this->Attacking;
+        }
+        bool is_releasing() {
+            return this->Releasing;
+        }
+        bool is_EOC() {
+            return this->EOC;
+        }
+        bool get_done() {
+            return this->is_finished;
+        }
+    
+    };
+
     //AR/ASR envelope able to trigger another with delay
     //no float_4 compat yet
 	template<typename T = float>
@@ -152,6 +374,7 @@ namespace Envelope {
         }
 
         //snd gate(t) as bool > whatever level threshold
+        // //sustain will hold as long as (t) is high
         //if triggered, will stay triggered until next call of this function
         //only call highest parent trigger
         void trigger(bool t, T st) {
@@ -212,6 +435,9 @@ namespace Envelope {
         }
         bool is_EOC() {
             return this->EOC;
+        }
+        bool get_done() {
+            return this->is_finished;
         }
 	};
 

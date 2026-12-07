@@ -45,6 +45,12 @@ void init(rack::Plugin* p) {
 	p->addModel(modelQuant);
 	p->addModel(modelReflect);
 	p->addModel(modelCanyon);
+	p->addModel(modelChasm);
 	p->addModel(modelSeethe);
+	p->addModel(modelLana);
+	p->addModel(modelFlutter);
+	p->addModel(modelFlitter);
+	p->addModel(modelFlatter);
+
 
 }

@@ -1,12 +1,29 @@
 #pragma once
 
-#include "LydBase.h"
-#include "LydWindowFunc.h"
 #include <atomic>
 #include <array>
 #include <algorithm>
 using namespace LydD::Windower;
 namespace LydD {
+
+    //get arrays aligned to 16
+    //left in base namespace
+    template <typename T = float, size_t S = 4>
+    struct alignas(16) niceBlock {
+        T* dat;
+        void Empty() {
+            std::memset(this->dat, 0, sizeof(T) * S);
+        }
+        niceBlock() {
+            this->dat = new T[S];
+            Empty();
+        }
+        ~niceBlock() {
+            delete[] this->dat;
+        }
+    };
+
+
 namespace Buffers {
     //interpolates between 2 samples from rdpt by frac of a Buf given its total count bSize
     //even if frac is just the whole fractional index rdpt was derived from
@@ -38,190 +55,6 @@ namespace Buffers {
         T d = sgn * abs(wh - wrd);
         return d;
     }
-
-    //multichannel audio frame with overloads, simd safe
-    //OVERLOADS ASSUME FRAMES OF SAME 'N' (and T but thats slightly less critical)
-    template<typename T = float, int N = 2>
-    struct FrameStereo {
-        std::array<T, N> channel;
-        FrameStereo() {
-            std::array<T, N> tmp;
-            tmp.fill(0);
-            channel = tmp;
-        }
-    
-        FrameStereo(T lr) {
-            std::array<T, N> tmp;
-            tmp.fill(lr);
-            channel = tmp;
-        }
-        FrameStereo(T l, T r){
-            channel[0] = l;
-            channel[1] = r;
-        }
-        FrameStereo(T a[N]) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] = a[i];
-            }
-        }
-        FrameStereo(std::array<T, N> a)  {
-            channel = a;
-        }
-        //index access
-        T& operator[](size_t i) {
-            return channel[i];
-        }
-        const T& operator[](size_t i) const {
-            return channel[i];
-        }
-        //set, with scalar
-        FrameStereo& operator=(const FrameStereo& f) = default;
-        FrameStereo& operator=(T f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] = f;
-            }
-            return *this;
-        }
-
-        //these dont check values, only if is the same instance
-        friend bool operator!=(const FrameStereo& f, const FrameStereo& b) {
-            return { &f != &b };
-        }
-        friend bool operator==(const FrameStereo& f, const FrameStereo& b) {
-            return { &f == &b };
-        }
-        //other frames
-        FrameStereo& operator+=(const FrameStereo& f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] += f.channel[i];
-            }
-            return *this;
-        }
-        FrameStereo& operator-=(const FrameStereo& f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] -= f.channel[i];
-            }
-            return *this;
-        }
-        FrameStereo& operator*=(const FrameStereo& f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] *= f.channel[i];
-            }
-            return *this;
-        }
-        FrameStereo& operator/=(const FrameStereo& f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] /= f.channel[i];
-            }
-            return *this;
-        }
-        //scalar values
-        FrameStereo& operator+=(const T& f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] += f;
-            }
-            return *this;
-        }
-        FrameStereo& operator-=(const T& f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] -= f;
-            }
-            return *this;
-        }
-        FrameStereo& operator*=(const T& f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] *= f;
-            }
-            return *this;
-        }
-        FrameStereo& operator/=(const T& f) {
-            for (int i = 0; i < N; ++i) {
-                channel[i] /= f;
-            }
-            return *this;
-        }
-
-        //other frames
-        friend FrameStereo operator+(FrameStereo a, const FrameStereo& f) {
-            FrameStereo<T, N> pls;
-            for (int i = 0; i < N; ++i) {
-                pls[i] = a[i] + f[i];
-            }
-            return pls;
-        }
-        friend FrameStereo operator-(FrameStereo a, const FrameStereo& f) {
-            FrameStereo<T, N> mins;
-            for (int i = 0; i < N; ++i) {
-                mins[i] = a[i] - f[i];
-            }
-            return mins;
-        }
-        friend FrameStereo operator*(FrameStereo a, const FrameStereo& f) {
-            FrameStereo<T, N> muls;
-            for (int i = 0; i < N; ++i) {
-                muls[i] = a[i] * f[i];
-            }
-            return muls;
-        }
-        friend FrameStereo operator/(FrameStereo a, const FrameStereo& f) {
-            FrameStereo<T, N> divs;
-            for (int i = 0; i < N; ++i) {
-                divs[i] = a[i] / f[i];
-            }
-            return divs;
-        }
-
-        //scalar values
-        friend FrameStereo operator+(const T f, FrameStereo& s) {
-            FrameStereo<T, N> pls;
-            for (int i = 0; i < N; ++i) {
-                pls[i] = s[i] + f;
-            }
-            return pls;
-        }
-        friend FrameStereo operator-(const T f, FrameStereo& s) {
-            FrameStereo<T, N> mins;
-            for (int i = 0; i < N; ++i) {
-                mins[i] = s[i] - f;
-            }
-            return mins;
-        }
-        friend FrameStereo operator*(const T f, FrameStereo& s) {
-            FrameStereo<T, N> muls;
-            for (int i = 0; i < N; ++i) {
-                muls[i] = s[i] * f;
-            }
-            return muls;
-        }
-        friend FrameStereo operator/(const T f, FrameStereo& s) {
-            FrameStereo<T, N> divs;
-            for (int i = 0; i < N; ++i) {
-                divs[i] = s[i] / f;
-            }
-            return divs;
-        }
-        //polarity
-        FrameStereo operator+() const {
-            return *this;
-        }
-        FrameStereo operator-() const {
-            std::array<T, N> neg;
-            for (int i = 0; i < N; ++i) {
-                neg[i] = -this->channel[i];
-            }
-
-            return FrameStereo(neg);
-        }
-        //WARNING:::: L and R must half size of THIS
-        void interleave_LR(FrameStereo<T, N / 2> L, FrameStereo<T, N / 2> R) {
-            for (int i = 0; i < N; i += 2) {
-                this->channel[i] = L.channel[i / 2];
-                this->channel[i + 1] = R.channel[i / 2];
-            }
-        }
-
-
-    };
 
     
     template <typename T = float, size_t S = 2048>
@@ -378,17 +211,14 @@ namespace Buffers {
                 int sf = wraparound((wf), int(Loop), this->SI, true);
                 //end of frozen slice --- this may read fron the doubled section of the buffer
                 int ef = sf + Loop;
+                //distance doubled so check goes above loop
                 int dist = get_signed_distance(ef, inr % this->SS, this->SS, 2048);
 
                 //wf close to 0, sf is close to S ,ef is > S
                 //inr close to 0 is less than sf so become ef, 
                 int nxt = inr + n;
-                //int nxtwrp = nxt % (this->SS);
                 if (dist < 0) nxt = sf;
                 if (dist > int(Loop)) nxt = ef;
-                //if outside desired location skip to inside
-                //if (nxtwrp > ef) nxt = sf;// (ef);
-                //if (nxtwrp < sf) nxt = ef;// (cf);
                 this->_Rhead.store(nxt);
             }
         }
@@ -556,7 +386,7 @@ namespace Buffers {
             max_gap = int(gap);
         }
         void reverse_incr(size_t n) {
-            size_t inr = this->_Rhead.load();
+            int inr = this->_Rhead.load();
             if (!this->Freeze) {
                 int rev = wraparound(int(inr), int(n), this->SS, true);
                 
@@ -568,15 +398,23 @@ namespace Buffers {
             }
             else {
                 //calculate wraps if requested indexes loop the ring
-                size_t wf = this->_Whead.load();
+                int wf = this->_Whead.load();
                 //start of frozen slice
-                size_t sf = wraparound(int(wf), int(this->Loop), this->SS, true);
+                int sf = wraparound(int(wf), int(this->Loop), this->SS, true);
                 //end of frozen slice --- this may read fron the doubled section of the buffer
-                size_t ef = sf + this->Loop;
-                size_t nxt = wraparound(int(inr), int(n), this->SS, true);
-                size_t nxtwrp = nxt % (this->SS);
-                if (nxtwrp <= sf) nxt = ef;
-                if (nxtwrp >= ef) nxt = sf;
+                int ef = sf + this->Loop;
+                //size_t nxt = wraparound(int(inr), int(n), this->SS, true);
+                //size_t nxtwrp = nxt % (this->SS);
+                //if (nxtwrp <= sf) nxt = ef;
+                //if (nxtwrp >= ef) nxt = sf;
+                //distance doubled so check goes above loop
+                int dist = get_signed_distance(ef, inr % this->SS, this->SS, 2048);
+
+                //wf close to 0, sf is close to S ,ef is > S
+                //inr close to 0 is less than sf so become ef, 
+                int nxt = wraparound(int(inr), int(n), this->SS, true);
+                if (dist < 0) nxt = sf;
+                if (dist > int(this->Loop)) nxt = ef;
                 this->_Rhead.store(nxt);
             }
         }

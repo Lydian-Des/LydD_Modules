@@ -353,12 +353,12 @@ struct TorusModule : Module
         float bigpitchpar = params[BIG_PITCH_PARAM].value / 12.f;
         float bigpitchin = inputs[BIG_PITCH_INPUT].getVoltage(0);
         float bigpitch = (inputs[BIG_PITCH_INPUT].isConnected()) ? bigpitchpar + bigpitchin : bigpitchpar;
-        tPitch = VoltToFreq(bigpitch, 0.0, refFreq);
+        tPitch = VoltToFreq(bigpitch, 0.f, refFreq);
 
         float lilpitchpar = params[LITTLE_PITCH_PARAM].value / 12.f;
         float lilpitchin = inputs[LITTLE_PITCH_INPUT].getVoltage(0);
         float lilpitch = (inputs[LITTLE_PITCH_INPUT].isConnected()) ? lilpitchpar + lilpitchin : lilpitchpar;
-        nPitch = (LFOllow) ? VoltToFreq(lilpitch + bigpitch, 0.0, refFreq) : VoltToFreq(lilpitch, 0.0, refFreq);
+        nPitch = (LFOllow) ? VoltToFreq(lilpitch + bigpitch, 0.f, refFreq) : VoltToFreq(lilpitch, 0.f, refFreq);
         
         float tDetune = (tPitch * (detune / 12.f)) / 5.f;
         float nDetune = (nPitch * (detune / 12.f)) / 5.f;
@@ -668,14 +668,14 @@ struct TorusPanelWidget : ModuleWidget {
         addChild(createLightCentered<MediumLight<RedLight>>(Vec(214, 126), module, TorusModule::LFO2_LIGHT));
         addChild(createLightCentered<MediumLight<RedLight>>(Vec(214, 71), module, TorusModule::FOLLOW_LIGHT));
 
-        addParam(createParam<RoundHugeBlackKnob>(Vec(25, 165), module, TorusModule::BIG_PITCH_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(20, 240), module, TorusModule::LITTLE_PITCH_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(98, 162), module, TorusModule::FM_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(151, 230), module, TorusModule::BIG_WIND_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(199, 238), module, TorusModule::LITTLE_WIND_PARAM));       
-        addParam(createParam<RoundSmallBlackKnob>(Vec(185, 192), module, TorusModule::R_DIFF_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(85, 228), module, TorusModule::DRIVE_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(145, 162), module, TorusModule::DETUNE_PARAM));
+        addParam(createParam<HugePurpleKnob>(Vec(25, 165), module, TorusModule::BIG_PITCH_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(20, 240), module, TorusModule::LITTLE_PITCH_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(98, 162), module, TorusModule::FM_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(151, 230), module, TorusModule::BIG_WIND_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(199, 238), module, TorusModule::LITTLE_WIND_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(185, 192), module, TorusModule::R_DIFF_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(85, 228), module, TorusModule::DRIVE_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(145, 162), module, TorusModule::DETUNE_PARAM));
 
         
         addParam(createParam<VCVButton>(Vec(210, 79), module, TorusModule::FOLLOW_BUTTON_PARAM));

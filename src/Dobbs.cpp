@@ -43,12 +43,12 @@ struct DobbsModule : Module
         NUM_OUTPUTS
     };
     enum LightIds {
-        ASR_LEFT_LIGHT,
-        ASR_RIGHT_LIGHT,
-        SPEEDMAIN_LEFT_LIGHT,
-        SPEEDMAIN_RIGHT_LIGHT,
-        SPEEDCOMP_LEFT_LIGHT,
-        SPEEDCOMP_RIGHT_LIGHT,
+        ENUMS(ASR_LEFT_LIGHT, 3),
+        ENUMS(ASR_RIGHT_LIGHT, 3),
+        ENUMS(SPEEDMAIN_LEFT_LIGHT, 3),
+        ENUMS(SPEEDMAIN_RIGHT_LIGHT, 3),
+        ENUMS(SPEEDCOMP_LEFT_LIGHT, 3),
+        ENUMS(SPEEDCOMP_RIGHT_LIGHT, 3),
         ENUMS(MOUNT_LIGHT, 6),
         ENUMS(HILL_LIGHT, 6),
         NUM_LIGHTS
@@ -303,12 +303,12 @@ struct DobbsModule : Module
             lights[HILL_LIGHT + i + 2].setBrightness(coVal * b2 / 255.f);
 
         }
-        lights[ASR_LEFT_LIGHT].setBrightness(ASR_set[0]);
-        lights[ASR_RIGHT_LIGHT].setBrightness(ASR_set[1]);
-        lights[SPEEDMAIN_LEFT_LIGHT].setBrightness(spdMain_set[0]);
-        lights[SPEEDMAIN_RIGHT_LIGHT].setBrightness(spdMain_set[1]);
-        lights[SPEEDCOMP_LEFT_LIGHT].setBrightness(spdCoup_set[0]);
-        lights[SPEEDCOMP_RIGHT_LIGHT].setBrightness(spdCoup_set[1]);
+        lights[ASR_LEFT_LIGHT + 2].setBrightness(ASR_set[0]);
+        lights[ASR_RIGHT_LIGHT + 2].setBrightness(ASR_set[1]);
+        lights[SPEEDMAIN_LEFT_LIGHT + 2].setBrightness(spdMain_set[0]);
+        lights[SPEEDMAIN_RIGHT_LIGHT + 2].setBrightness(spdMain_set[1]);
+        lights[SPEEDCOMP_LEFT_LIGHT + 2].setBrightness(spdCoup_set[0]);
+        lights[SPEEDCOMP_RIGHT_LIGHT + 2].setBrightness(spdCoup_set[1]);
     }
 
     json_t* dataToJson() override {
@@ -398,49 +398,49 @@ struct DobbsPanelWidget : ModuleWidget {
 		addChild(createWidget<ScrewSilver>(Vec(15, 365)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 365)));
 
-        addChild(createLightCentered<SmallLight<BlueLight>>(Vec(62, 212), module, DobbsModule::ASR_LEFT_LIGHT));
-        addChild(createLightCentered<SmallLight<BlueLight>>(Vec(120, 212), module, DobbsModule::ASR_RIGHT_LIGHT));
-        addChild(createLightCentered<SmallLight<BlueLight>>(Vec(29, 110), module, DobbsModule::SPEEDMAIN_LEFT_LIGHT));
-        addChild(createLightCentered<SmallLight<BlueLight>>(Vec(152, 110), module, DobbsModule::SPEEDMAIN_RIGHT_LIGHT));
-        addChild(createLightCentered<SmallLight<BlueLight>>(Vec(62, 145), module, DobbsModule::SPEEDCOMP_LEFT_LIGHT));
-        addChild(createLightCentered<SmallLight<BlueLight>>(Vec(120, 145), module, DobbsModule::SPEEDCOMP_RIGHT_LIGHT));
+        addChild(createLight<TinyButtonLight>(Vec(67, 210), module, DobbsModule::ASR_LEFT_LIGHT));
+        addChild(createLight<TinyButtonLight>(Vec(103, 210), module, DobbsModule::ASR_RIGHT_LIGHT));
+        addChild(createLight<TinyButtonLight>(Vec(11, 107), module, DobbsModule::SPEEDMAIN_LEFT_LIGHT));
+        addChild(createLight<TinyButtonLight>(Vec(158, 107), module, DobbsModule::SPEEDMAIN_RIGHT_LIGHT));
+        addChild(createLight<TinyButtonLight>(Vec(67, 146), module, DobbsModule::SPEEDCOMP_LEFT_LIGHT));
+        addChild(createLight<TinyButtonLight>(Vec(103, 146), module, DobbsModule::SPEEDCOMP_RIGHT_LIGHT));
             
         //left side..
-        addParam(createParam<RoundLargeBlackKnob>(Vec(10, 65), module, DobbsModule::AMAIN_PARAM + 0));
-        addParam(createParam<RoundBlackKnob>(Vec(50, 105), module, DobbsModule::ACOMP_PARAM + 0));
-        addParam(createParam<RoundLargeBlackKnob>(Vec(10, 135), module, DobbsModule::RMAIN_PARAM + 0));
-        addParam(createParam<RoundBlackKnob>(Vec(50, 175), module, DobbsModule::RCOMP_PARAM + 0));
+        addParam(createParam<LargePurpleKnob>(Vec(10, 65), module, DobbsModule::AMAIN_PARAM + 0));
+        addParam(createParam<PurpleKnob>(Vec(50, 105), module, DobbsModule::ACOMP_PARAM + 0));
+        addParam(createParam<LargePurpleKnob>(Vec(10, 135), module, DobbsModule::RMAIN_PARAM + 0));
+        addParam(createParam<PurpleKnob>(Vec(50, 175), module, DobbsModule::RCOMP_PARAM + 0));
         addParam(createParam<Trimpot>(Vec(14, 190), module, DobbsModule::SHAPE_PARAM + 0));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(58, 60), module, DobbsModule::DELAY_PARAM + 0));
-        addParam(createParam<VCVButton>(Vec(65, 212), module, DobbsModule::MODE_BUTTON_PARAM + 0));
-        addParam(createParam<VCVButton>(Vec(8, 111), module, DobbsModule::SPEED_FMAIN_BUTTON_PARAM + 0));
-        addParam(createParam<VCVButton>(Vec(65, 148), module, DobbsModule::SPEED_FCOMP_BUTTON_PARAM + 0));
+        addParam(createParam<SmallPurpleKnob>(Vec(58, 60), module, DobbsModule::DELAY_PARAM + 0));
+        addParam(createParam<TinyButton>(Vec(67, 210), module, DobbsModule::MODE_BUTTON_PARAM + 0));
+        addParam(createParam<TinyButton>(Vec(11, 107), module, DobbsModule::SPEED_FMAIN_BUTTON_PARAM + 0));
+        addParam(createParam<TinyButton>(Vec(67, 146), module, DobbsModule::SPEED_FCOMP_BUTTON_PARAM + 0));
         //right side..
-        addParam(createParam<RoundLargeBlackKnob>(Vec(133, 65), module, DobbsModule::AMAIN_PARAM + 1));
-        addParam(createParam<RoundBlackKnob>(Vec(101.5, 105), module, DobbsModule::ACOMP_PARAM + 1));
-        addParam(createParam<RoundLargeBlackKnob>(Vec(134, 135), module, DobbsModule::RMAIN_PARAM + 1));
-        addParam(createParam<RoundBlackKnob>(Vec(101.5, 175), module, DobbsModule::RCOMP_PARAM + 1));
+        addParam(createParam<LargePurpleKnob>(Vec(133, 65), module, DobbsModule::AMAIN_PARAM + 1));
+        addParam(createParam<PurpleKnob>(Vec(101.5, 105), module, DobbsModule::ACOMP_PARAM + 1));
+        addParam(createParam<LargePurpleKnob>(Vec(134, 135), module, DobbsModule::RMAIN_PARAM + 1));
+        addParam(createParam<PurpleKnob>(Vec(101.5, 175), module, DobbsModule::RCOMP_PARAM + 1));
         addParam(createParam<Trimpot>(Vec(150, 190), module, DobbsModule::SHAPE_PARAM + 1));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(99, 60), module, DobbsModule::DELAY_PARAM + 1));
-        addParam(createParam<VCVButton>(Vec(98, 212), module, DobbsModule::MODE_BUTTON_PARAM + 1));
-        addParam(createParam<VCVButton>(Vec(155, 111), module, DobbsModule::SPEED_FMAIN_BUTTON_PARAM + 1));
-        addParam(createParam<VCVButton>(Vec(98, 148), module, DobbsModule::SPEED_FCOMP_BUTTON_PARAM + 1));
+        addParam(createParam<SmallPurpleKnob>(Vec(99, 60), module, DobbsModule::DELAY_PARAM + 1));
+        addParam(createParam<TinyButton>(Vec(103, 210), module, DobbsModule::MODE_BUTTON_PARAM + 1));
+        addParam(createParam<TinyButton>(Vec(158, 107), module, DobbsModule::SPEED_FMAIN_BUTTON_PARAM + 1));
+        addParam(createParam<TinyButton>(Vec(103, 146), module, DobbsModule::SPEED_FCOMP_BUTTON_PARAM + 1));
 
 
         addInput(createInput<PurplePort>(Vec(10, 248), module, DobbsModule::AMAIN_INPUT + 0));
         addInput(createInput<PurplePort>(Vec(58, 248), module, DobbsModule::ACOMP_INPUT + 0));
         addInput(createInput<PurplePort>(Vec(10, 282), module, DobbsModule::RMAIN_INPUT + 0));
         addInput(createInput<PurplePort>(Vec(58, 282), module, DobbsModule::RCOMP_INPUT + 0));
-        addInput(createInput<PurplePort>(Vec(10, 216), module, DobbsModule::SHAPE_INPUT + 0));
-        addInput(createInput<PurplePort>(Vec(34, 265), module, DobbsModule::DELAY_INPUT + 0));
+        addInput(createInput<SmallSilverPort>(Vec(13, 219), module, DobbsModule::SHAPE_INPUT + 0));
+        addInput(createInput<SmallSilverPort>(Vec(37, 268), module, DobbsModule::DELAY_INPUT + 0));
         addInput(createInput<PurplePort>(Vec(34, 232), module, DobbsModule::GATE_INPUT + 0));
 
         addInput(createInput<PurplePort>(Vec(147, 248), module, DobbsModule::AMAIN_INPUT + 1));
         addInput(createInput<PurplePort>(Vec(99, 248), module, DobbsModule::ACOMP_INPUT + 1));
         addInput(createInput<PurplePort>(Vec(147, 282), module, DobbsModule::RMAIN_INPUT + 1));
         addInput(createInput<PurplePort>(Vec(99, 282), module, DobbsModule::RCOMP_INPUT + 1));
-        addInput(createInput<PurplePort>(Vec(147, 216), module, DobbsModule::SHAPE_INPUT + 1));
-        addInput(createInput<PurplePort>(Vec(123, 265), module, DobbsModule::DELAY_INPUT + 1));
+        addInput(createInput<SmallSilverPort>(Vec(150, 219), module, DobbsModule::SHAPE_INPUT + 1));
+        addInput(createInput<SmallSilverPort>(Vec(126, 268), module, DobbsModule::DELAY_INPUT + 1));
         addInput(createInput<PurplePort>(Vec(123, 232), module, DobbsModule::GATE_INPUT + 1));
 
 

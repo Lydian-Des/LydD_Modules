@@ -60,27 +60,131 @@ namespace Components {
         *b = (B1 + m) * 255;
     }
 
-    PurpleSwitch::PurpleSwitch() {
-            addFrame(Svg::load(asset::plugin(plugInst, "res/components/PurpleSwitch_0.svg")));
-            addFrame(Svg::load(asset::plugin(plugInst, "res/components/PurpleSwitch_1.svg")));
-            addFrame(Svg::load(asset::plugin(plugInst, "res/components/PurpleSwitch_2.svg")));
+    NVGcolor getNVGColor(unsigned int c) {
+        return nvgRGBA(
+            (c) & 0xFF,
+            (c >> 8) & 0xFF,
+            (c >> 16) & 0xFF,
+            (c >> 24) & 0xFF);
+
     }
                
+    PurpleKnob::PurpleKnob() {
+        setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/PurpleKnob.svg")));
+        bg->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/PurpleKnob_bg.svg")));
+    }
+
+    BigPurpleKnob::BigPurpleKnob() {
+        setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/BigPurpleKnob.svg")));
+        bg->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/BigPurpleKnob_bg.svg")));
+    }
+
+    LargePurpleKnob::LargePurpleKnob() {
+        setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/LargePurpleKnob.svg")));
+        bg->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/LargePurpleKnob_bg.svg")));
+    }
+
+    HugePurpleKnob::HugePurpleKnob() {
+        setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/HugePurpleKnob.svg")));
+        bg->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/HugePurpleKnob_bg.svg")));
+    }
+
+    SmallPurpleKnob::SmallPurpleKnob() {
+        setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/SmallPurpleKnob.svg")));
+        bg->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/SmallPurpleKnob_bg.svg")));
+    }
+
+    ScrewPot::ScrewPot() {
+        setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/ScrewPot.svg")));
+        bg->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Knobs/ScrewPot_bg.svg")));
+    }
+    
+
+
     PurplePort::PurplePort() {
-        setSvg(Svg::load(asset::plugin(plugInst, "res/components/PurpleJack23px.svg")));
+        setSvg(Svg::load(asset::plugin(plugInst, "res/components/Jacks/PurpleJack23px.svg")));
+    }
+
+    SmallSilverPort::SmallSilverPort() {
+        setSvg(Svg::load(asset::plugin(plugInst, "res/components/Jacks/SmallSilverJack16px.svg")));
+    }
+
+    PurpleSwitch::PurpleSwitch() {
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitch_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitch_1.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitch_2.svg")));
+    }
+
+    PurpleSwitch_2up::PurpleSwitch_2up() {
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitch_1.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitch_2.svg")));
+    }
+
+
+    PurpleSwitch_2dn::PurpleSwitch_2dn() {
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitch_1.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitch_0.svg")));
+    }
+
+    PurpleSwitch_H::PurpleSwitch_H() {
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitchHorz_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitchHorz_1.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/PurpleSwitchHorz_2.svg")));
+    }
+
+    RectangularSwitch::RectangularSwitch() {
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitch_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitch_1.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitch_2.svg")));
+    }
+
+    RectangularSwitch_2s::RectangularSwitch_2s() {
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitch_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitch_2.svg")));
+    }
+
+    RectangularSwitch_H::RectangularSwitch_H() {
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitchHorz_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitchHorz_1.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitchHorz_2.svg")));
+    }
+
+    RectangularSwitch_2s_H::RectangularSwitch_2s_H() {
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitchHorz_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Switches/RectSwitchHorz_2.svg")));
     }
      
     BigButton::BigButton() {
         momentary = true;
-        addFrame(Svg::load(asset::plugin(plugInst, "res/BigButton_0.svg")));
-        addFrame(Svg::load(asset::plugin(plugInst, "res/BigButton_1.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Buttons/BigButton_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Buttons/BigButton_1.svg")));
     }
 
     LilButton::LilButton() {
         momentary = true;
-        addFrame(Svg::load(asset::plugin(plugInst, "res/LilButton_0.svg")));
-        addFrame(Svg::load(asset::plugin(plugInst, "res/LilButton_1.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Buttons/LilButton_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Buttons/LilButton_1.svg")));
     }
 
+    TinyButton::TinyButton() {
+        momentary = true;
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Buttons/TinyButton_0.svg")));
+        addFrame(Svg::load(asset::plugin(plugInst, "res/components/Buttons/TinyButton_1.svg")));
+    }
+
+    //*********** LIGHTS ************//
+
+    //lights for buttons
+    BigButtonLight::BigButtonLight() {
+        this->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Buttons/BigButtonLight.svg")));
+    }
+    
+    LilButtonLight::LilButtonLight() {
+        this->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Buttons/LilButtonLight.svg")));
+    }
+
+    TinyButtonLight::TinyButtonLight() {
+        this->setSvg(Svg::load(asset::plugin(plugInst, "res/components/Buttons/TinyButtonLight.svg")));
+    }
 }
 }

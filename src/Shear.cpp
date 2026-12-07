@@ -61,8 +61,8 @@ struct ShearModule : Module
     float Feedback = 0.f;
     float Skew = 0.f;
 
-    LydD::Buffers::FrameStereo<float, 2> Comb_Sum;
-    LydD::Buffers::FrameStereo<float, 2> BANDS[12];
+    LydD::FrameStereo<float, 2> Comb_Sum;
+    LydD::FrameStereo<float, 2> BANDS[12];
     float visData[6] = { 0.f };
 
     //new and 'improved'
@@ -120,7 +120,7 @@ struct ShearModule : Module
         float cutpar = params[CUTOFF_PARAM].value;
         float cutin = (inputs[CUTOFF_INPUT].isConnected()) ? rack::math::clamp(inputs[CUTOFF_INPUT].getVoltage(0), -3.f, 3.f) : 0.f;
         
-        Cutoff = (VoltToFreq(cutpar + cutin, 0.f, 130.8125)) / args.sampleRate;
+        Cutoff = (VoltToFreq(cutpar + cutin, 0.f, 130.8125f)) / args.sampleRate;
         Cutoff = rack::math::clamp(Cutoff, 0.f, 0.49f / 12.f); //absolute limit for filter is 0.5, and I have 12 bands up the spectrum 
         
         float respar = params[RESONANCE_PARAM].value;
@@ -155,20 +155,11 @@ struct ShearModule : Module
         isinLeft = inputs[AUDIOLEFT_INPUT].isConnected();
         isinRight = inputs[AUDIORIGHT_INPUT].isConnected();
     }
-    //tweaked vcv fundamental vcf drive with a bit of an inverse relationship to amplitude 
-    float driveClamp(float wave) {
-        wave *= pow(1 / (abs(wave) + 1.f), 3) + 2.f; //force down *less gain* if wave is high amplitude
-        wave *= (21.f + wave * wave) / (21.f + 3.f * wave * wave);
-        wave *= 2.5f;
-        wave = rack::math::clamp(wave, -(5.f), 5.f);
-        return wave;
-    }
 
     void generateOutput(const ProcessArgs& args) {
        
-        LydD::Buffers::FrameStereo<float, 2> audio_in(0.f);
-        //float audinLeft = 0.f;
-        //float audinRight = 0.f;
+        LydD::FrameStereo<float, 2> audio_in(0.f);
+
         //cascade normal and add feedback in
         if (isinLeft) {
             audio_in[0] = inputs[AUDIOLEFT_INPUT].getVoltage(0) / 2.5f;
@@ -204,11 +195,11 @@ struct ShearModule : Module
         Comb_Sum *= Resonance + 1.f;
 
 
-        
-        for (int d = 0; d < 3; ++d) { //give Vis lights somethin to work with, cutting out some floor movement
-            visData[d] = (Comb_Sum[0] <= -0.001f || Comb_Sum[0] >= 0.001f) ? _COMBS[d].getFrequencyPhase(BANDS[d][0]) * 0.4 : 0.f;
-            visData[d + 3] = (Comb_Sum[1] <= -0.001f || Comb_Sum[1] >= 0.001f) ? _COMBS[d].getFrequencyPhase(BANDS[d][1]) * 0.4 : 0.f;
-        }
+        //give Vis lights somethin to work with, cutting out some floor movement
+        //for (int d = 0; d < 3; ++d) { 
+        //    visData[d] = (Comb_Sum[0] <= -0.001f || Comb_Sum[0] >= 0.001f) ? _COMBS[d].getFrequencyPhase(BANDS[d][0]) * 0.4 : 0.f;
+        //    visData[d + 3] = (Comb_Sum[1] <= -0.001f || Comb_Sum[1] >= 0.001f) ? _COMBS[d].getFrequencyPhase(BANDS[d][1]) * 0.4 : 0.f;
+        //}
 
         float outLeft = driveClamp(Comb_Sum[0]);
         float outRight = driveClamp(Comb_Sum[1]);
@@ -256,8 +247,9 @@ struct LineLight : ModuleLightWidget {
     Vec lineStart;
     Vec lineEnd;
     int flag;
+    int side;
     ShearModule* module;
-    LineLight(ShearModule* m, Vec topLeft, Vec size, int f) {
+    LineLight(ShearModule* m, Vec topLeft, Vec size, int f, int s) {
         this->module = m;
         this->box.pos = topLeft;
         this->box.size = size;
@@ -265,6 +257,7 @@ struct LineLight : ModuleLightWidget {
         this->lineEnd = Vec(size.x, 0);
         
         this->flag = f;
+        this->side = s;
     }
 
     void drawBackground(const widget::Widget::DrawArgs& args) override {
@@ -289,7 +282,7 @@ struct LineLight : ModuleLightWidget {
 
     void drawLight(const widget::Widget::DrawArgs& args) override {
         // Derived from LightWidget::drawLight()
-        float colflag = module->visData[flag];
+        float colflag = module->_COMBS[side].getFrequencyPhase(module->BANDS[flag % 3][side]) * 0.4f; // module->visData[flag];
         this->color.a = module->Feedback / 2.f + 0.4f;
         switch (flag) {
         case 0: {
@@ -348,10 +341,10 @@ struct ShearPanelWidget : ModuleWidget {
 		//addChild(createWidget<ScrewSilver>(Vec(15, 365)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 365)));
 
-        addParam(createParam<RoundBigBlackKnob>(Vec(37, 33), module, ShearModule::CUTOFF_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(7, 91), module, ShearModule::RESONANCE_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(53, 109), module, ShearModule::EVEN_ODD_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(7, 214), module, ShearModule::FEEDBACK_PARAM));
+        addParam(createParam<BigPurpleKnob>(Vec(37, 33), module, ShearModule::CUTOFF_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(7, 91), module, ShearModule::RESONANCE_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(53, 109), module, ShearModule::EVEN_ODD_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(7, 214), module, ShearModule::FEEDBACK_PARAM));
         addParam(createParam<Trimpot>(Vec(67, 82), module, ShearModule::SKEW_PARAM));
 
         addInput(createInput<PurplePort>(Vec(7, 310), module, ShearModule::AUDIOLEFT_INPUT));
@@ -369,18 +362,18 @@ struct ShearPanelWidget : ModuleWidget {
         addOutput(createOutput<PurplePort>(Vec(60, 340), module, ShearModule::AUDIORIGHT_OUTPUT));
 
         if (module) {
-            LineLight* line1L = new LineLight(module, Vec(3.352, 149.791), Vec(26.131, 43.358), 0);
+            LineLight* line1L = new LineLight(module, Vec(3.352, 149.791), Vec(26.131, 43.358), 0, 0);
             addChild(line1L);
-            LineLight* line2L = new LineLight(module, Vec(3.501, 151.013), Vec(20.871, 34.248), 1);
+            LineLight* line2L = new LineLight(module, Vec(3.501, 151.013), Vec(20.871, 34.248), 1, 0);
             addChild(line2L);
-            LineLight* line3L = new LineLight(module, Vec(3.568, 153.144), Vec(15.624, 25.160), 2);
+            LineLight* line3L = new LineLight(module, Vec(3.568, 153.144), Vec(15.624, 25.160), 2, 0);
             addChild(line3L);
 
-            LineLight* line1R = new LineLight(module, Vec(26.333, 152.268), Vec(23.068, 38.053), 3);
+            LineLight* line1R = new LineLight(module, Vec(26.333, 152.268), Vec(23.068, 38.053), 3, 1);
             addChild(line1R);
-            LineLight* line2R = new LineLight(module, Vec(34.023, 156.876), Vec(18.57, 30.262), 4);
+            LineLight* line2R = new LineLight(module, Vec(34.023, 156.876), Vec(18.57, 30.262), 4, 1);
             addChild(line2R);
-            LineLight* line3R = new LineLight(module, Vec(43.127, 164.835), Vec(12.189, 19.210), 5);
+            LineLight* line3R = new LineLight(module, Vec(43.127, 164.835), Vec(12.189, 19.210), 5, 1);
             addChild(line3R);
 
             //must be called 'logoPos'for all modules 

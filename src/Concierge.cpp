@@ -1,6 +1,4 @@
 #include "plugin.hpp"
-#include <atomic>
-#include "Lydapi/LydTime.h"
 
 #define MODULE_NAME ClockModule
 #define PANEL "Clock_panel.svg"
@@ -17,7 +15,7 @@ static rack::simd::float_4 One{ 1.f };
 //clock class using Double precision, cuz wow it actually makes a difference here
 class ClockTree {
 private:
-    const double _2PIto1 = 0.1591549431;//multiply 2pi based phase by this to rescale to 0-1
+    
 
     enum FreeClocks{
         THRU_QUARTER,
@@ -301,25 +299,6 @@ public:
             phaseSet[THRU_QUARTER] = clockphaseResets[THRU_QUARTER].process(externalTick);
             extClockTimer.store(externalTick, sampletime);
             externalClockFreq = 1. / extClockTimer.average();
-            /*if (phaseSet[THRU_QUARTER]) {
-                double timeCapture = externalTimer.getTime();
-                averageTick.push_back(timeCapture);
-                if (averageTick.size() > 4) {
-                    averageTick.erase(averageTick.begin());
-                }
-                externalTimer.reset();
-            }
-            if ((int)averageTick.size() > 0) {
-                double runavg = 0.;
-                for (int i = 0; i < (int)averageTick.size(); ++i) {
-                    runavg += averageTick[i];
-                }
-                runavg /= (double)averageTick.size(); //avg in seconds
-                externalClockFreq = 1. / runavg; // running avg of 4 clock pulses in Hz
-            }*/
-
-
-
 
         }
     }
@@ -349,7 +328,6 @@ public:
     double getMeasurePhase(int index, double shape) {
         double phase = clocksPhase[index] * _2PIto1; 
         double cur = normalCurve(-1., 1., phase, shape);
-        //double shapemod = lerp(1., phase, 0., 1., shape);//same curving as dobbs
         double curve = (cur) * 10.f;
         return curve;
     }
@@ -782,20 +760,20 @@ struct ClockPanelWidget : ModuleWidget {
         addChild(createLightCentered<TinyLight<BlueLight>>(Vec(117.6, 358.4), module, ClockModule::PHASE_LIGHTS + 4));
         addChild(createLightCentered<TinyLight<BlueLight>>(Vec(145.6, 358.4), module, ClockModule::PHASE_LIGHTS + 5));
 
-        addParam(createParam<RoundLargeBlackKnob>(Vec(57.5, 133.5), module, ClockModule::GLOBAL_BPM_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(14,140), module, ClockModule::SIG_BEATS_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(110, 140), module, ClockModule::SIG_QUAVER_PARAM));
+        addParam(createParam<LargePurpleKnob>(Vec(57.5, 133.5), module, ClockModule::GLOBAL_BPM_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(14,140), module, ClockModule::SIG_BEATS_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(110, 140), module, ClockModule::SIG_QUAVER_PARAM));
         addParam(createParam<Trimpot>(Vec(66.5, 263), module, ClockModule::SWING_PARAM));
         addParam(createParam<Trimpot>(Vec(66.5, 325), module, ClockModule::CURVE_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(86, 176), module, ClockModule::PULSEWIDTH_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(86, 176), module, ClockModule::PULSEWIDTH_PARAM));
         addParam(createParam<VCVButton>(Vec(121, 105), module, ClockModule::RESET_BUTTON_PARAM));
         addParam(createParam<VCVButton>(Vec(58, 76), module, ClockModule::RUN_BUTTON_PARAM));
 
-        addInput(createInput<PurplePort>(Vec(10, 64), module, ClockModule::BPM_CV_INPUT));
-        addInput(createInput<PurplePort>(Vec(10, 95), module, ClockModule::EXT_GATE_INPUT));
-        addInput(createInput<PurplePort>(Vec(88, 75), module, ClockModule::RESET_INPUT));
-        addInput(createInput<PurplePort>(Vec(56, 100), module, ClockModule::RUN_INPUT));
-        addInput(createInput<PurplePort>(Vec(116, 184), module, ClockModule::PULSEWIDTH_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 67), module, ClockModule::BPM_CV_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 98), module, ClockModule::EXT_GATE_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(91, 78), module, ClockModule::RESET_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(59, 103), module, ClockModule::RUN_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(119, 187), module, ClockModule::PULSEWIDTH_INPUT));
 
         addOutput(createOutput<PurplePort>(Vec(88, 100), module, ClockModule::RUN_TRIG_OUTPUT));
         addOutput(createOutput<PurplePort>(Vec(118, 75), module, ClockModule::RESET_TRIG_OUTPUT));

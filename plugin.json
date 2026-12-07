@@ -1,11 +1,10 @@
 {
-	"slug": "LydD-Modules",
-	"name": "LydD Modules",
+	"slug": "LydD-Modules_DEV",
+	"name": "LydD Modules_DEV",
 	"author": "Lydian",
 	"license": "GPL-3.0-or-later",
+	"version": "2.0.41",
 	"manualUrl": "https://github.com/Lydian-Des/LydD_Modules/blob/main/README.md",
-	"sourceUrl": "https://github.com/Lydian-Des/LydD_Modules",
-	"version": "2.0.32",
 	"modules": [
 		{
 			"slug": "Poppy-fields",
@@ -33,7 +32,7 @@
 			"name": "Torus",
 			"description": "Toroidal Oscillator",
 			"manualUrl": "https://github.com/Lydian-Des/LydD_Modules/blob/main/Manual-Torus.md",
-			"tags": [ "VCO" ]
+			"tags": [ "VCO", "LFO" ]
 		},
 		{
 			"slug": "Clock-Long",
@@ -56,7 +55,7 @@
 		{
 			"slug": "The-Onceler",
 			"name": "Onceler",
-			"description": "Wait for Gates",
+			"description": "Gate",
 			"tags": [ "Utility", "Clock modulator", "Switch" ]
 		},
 		{
@@ -90,11 +89,40 @@
 			"tags": [ "Effect", "Delay" ]
 		},
 		{
+			"slug": "Chasm-Reverb",
+			"name": "Chasm",
+			"description": "Stereo Material Reverb",
+			"tags": [ "Effect", "Reverb" ]
+		},
+		{
 			"slug": "Seethe-Distort",
 			"name": "Seethe",
 			"description": "Saturation",
 			"tags": [ "Effect", "Distortion" ]
+		},
+		{
+			"slug": "Lana-Logic",
+			"name": "Lana",
+			"description": "Cascading Logic",
+			"tags": [ "Utility", "Logic" ]
+		},
+		{
+			"slug": "Flutter_EVCA",
+			"name": "Flutter",
+			"description": "Auto-Envelope VCA",
+			"tags": [ "Utility" ]
+		},
+		{
+			"slug": "Flitter_Filter",
+			"name": "Flitter",
+			"description": "Auto-Filter",
+			"tags": [ "Utility" ]
+		},
+		{
+			"slug": "Flatter_Allpass",
+			"name": "Flatter",
+			"description": "Dual Allpass Filter",
+			"tags": [ "Utility" ]
 		}
-
 	]
 }

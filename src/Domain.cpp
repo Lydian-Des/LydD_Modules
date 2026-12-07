@@ -43,8 +43,8 @@ struct SwitchModule : Module
         NUM_LIGHTS
     };
 
-    /*BaseFunctions Functions;
-    BaseButtons Buttons;*/
+    #include "Theme/PanelVars.h"
+
 
     SwitchModule() {
         config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
@@ -68,7 +68,7 @@ struct SwitchModule : Module
 
 
         }
-
+        #include "Theme/setDefaultInit.h"
     }
 
     int currentPolyphony = 1;
@@ -224,7 +224,8 @@ struct SwitchModule : Module
 
     json_t* dataToJson() override {
         json_t* rootJ = json_object();
-
+        json_t* panelJ = json_integer(currPanel);
+        json_object_set_new(rootJ, "Panel", panelJ);
         json_t* mastermodeJ = json_boolean(masterMode);
         json_object_set_new(rootJ, "mastermode", mastermodeJ);
 
@@ -239,7 +240,8 @@ struct SwitchModule : Module
     }
 
     void dataFromJson(json_t* rootJ) override {
-       
+        json_t* panelJ = json_object_get(rootJ, "Panel");
+        if (panelJ) currPanel = json_integer_value(panelJ);
         json_t* mastermodeJ = json_object_get(rootJ, "mastermode");
         masterMode = json_boolean_value(mastermodeJ);
         masterModeSet = masterMode;
@@ -257,27 +259,22 @@ struct SwitchModule : Module
 
 };
 
-struct SwitchLight : Components::TColorSVGLight {
-    SwitchLight() {
-        this->setSvg(Svg::load(asset::plugin(pluginInstance, "res/LilButtonLight.svg")));
-    }
-};
-struct BigLight : Components::TColorSVGLight {
-    BigLight() {
-        this->setSvg(Svg::load(asset::plugin(pluginInstance, "res/BigButtonLight.svg")));
-    }
-};
+
 
 using namespace LydD::Components;
 struct SwitchPanelWidget : ModuleWidget {
 
     //include struct for logo here so it has modules name
     #include "Theme/LogoLight.h"
+    std::string panel;
 
     SwitchPanelWidget(SwitchModule* module) {
         setModule(module);
-        LydD::Components::setPlugin(pluginInstance);
-		setPanel(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Switch_panel.svg")));
+        panel = PANEL;
+        //set panel on init
+        #include "Theme/initChoosePanel.h"
+        //just leaving this here so i never have to type it again
+        //setPanel(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Switch_panel.svg")));
 
 		addChild(createWidget<ScrewSilver>(Vec(15, 0)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 0)));
@@ -317,11 +314,11 @@ struct SwitchPanelWidget : ModuleWidget {
         
 
         if (module) {
-            addChild(createLight<BigLight>(Vec(50, 50), module, SwitchModule::MASTER_LIGHT + 0));
-            addChild(createLight<SwitchLight>(Vec(switchX, switchY), module, SwitchModule::SWITCH_LIGHT + 0));
-            addChild(createLight<SwitchLight>(Vec(switchX, switchY + Yspacing), module, SwitchModule::SWITCH_LIGHT + 3));
-            addChild(createLight<SwitchLight>(Vec(switchX, switchY + Yspacing * 2), module, SwitchModule::SWITCH_LIGHT + 6));
-            addChild(createLight<SwitchLight>(Vec(switchX, switchY + Yspacing * 3), module, SwitchModule::SWITCH_LIGHT + 9));
+            addChild(createLight<BigButtonLight>(Vec(50, 50), module, SwitchModule::MASTER_LIGHT + 0));
+            addChild(createLight<LilButtonLight>(Vec(switchX, switchY), module, SwitchModule::SWITCH_LIGHT + 0));
+            addChild(createLight<LilButtonLight>(Vec(switchX, switchY + Yspacing), module, SwitchModule::SWITCH_LIGHT + 3));
+            addChild(createLight<LilButtonLight>(Vec(switchX, switchY + Yspacing * 2), module, SwitchModule::SWITCH_LIGHT + 6));
+            addChild(createLight<LilButtonLight>(Vec(switchX, switchY + Yspacing * 3), module, SwitchModule::SWITCH_LIGHT + 9));
             //must be called 'logoPos'for all modules 
             Vec logoPos = Vec(((15.f * HP) / 3.5f) - 12.5, 363.f);
             SwitchModule* module = dynamic_cast<SwitchModule*>(this->module);
@@ -330,6 +327,24 @@ struct SwitchPanelWidget : ModuleWidget {
         }
     }
     
+    //give struct to menu containing panel options
+    #include "Theme/PanelList.h" 
+
+    void appendContextMenu(Menu* menu) override {
+        SwitchModule* module = dynamic_cast<SwitchModule*>(this->module);
+        assert(module);
+
+        #include "Theme/CreatePanelMenu.h"
+    }
+
+    void step() override {
+        if (module) {
+            //change panel 
+            #include "Theme/UpdatePanel.h"
+        }
+        Widget::step();
+    }
+
 };
 
 Model* modelSwitch = createModel<SwitchModule, SwitchPanelWidget>("Master-Switch");

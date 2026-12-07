@@ -1,7 +1,7 @@
 #pragma once
 #include <atomic>
 #include <complex>
-#include "LydBuffers.h"
+#include <cmath>
 using namespace LydD::Buffers;
 namespace LydD {
 
@@ -13,19 +13,42 @@ namespace Filter {
 		return (lastin + in) * 0.5;
 	}
 		
+	//racks slew limiter that allows my custom types and also converts from ms/v which i find more intuitive
+	template<typename T = float, typename P = T>
+	struct Slew_Limiter {
+		T slew = 0.f;
+		P rise_step = 0.f;
+		P fall_step = 0.f;
 
-	//T being parameter type e.g. float_4, double etc.
-	//C being a multi-channel struct that overloads enough math operations and is directly indexable
-	// but could  also be same type for simpler operation(then it is literally just racks IIR and BiQuad)
-	template<int B_ORDER, int A_ORDER, typename T = float, int N_C = 2>
+		void reset() {
+			slew = 0.f;
+		}
+		//lag time in ms/v for rising and falling portions of wave, and sampletime(1/samplerate)
+		//1000ms == 1v/s, 100ms == 10v/s 10ms == 100v/s
+		void Set_Slew_Time(P rise, P fall, float st) {
+
+			this->rise_step = (1.f / (rise / 1000.f)) * st;
+			this->fall_step = (1.f / (fall / 1000.f)) * st;
+		}
+		T process(T in) {
+			slew = LydD::clamp(in, slew - fall_step, slew + rise_step);
+			return slew;
+		}
+	};
+
+	//Racks IIR filter done up to use Frames and such
+	//T being data type e.g. float_4, doubleetc.
+	//N_C number of channels -- T should not be the Frames, they are made internally
+	//P parameter type (e.g. float pars for float_4 data)
+	template<int B_ORDER, int A_ORDER, typename T = float, int N_C = 2, typename P = T>
 	struct Multi_Channel_IIR_Filter {
 		/** transfer function numerator coefficients: b_0, b_1, etc.
 		*/
-		T b[B_ORDER] = {};
+		P b[B_ORDER] = {};
 		/** transfer function denominator coefficients: a_1, a_2, etc.
 		a_0 is fixed to 1 and omitted from the `a` array, so its indices are shifted down by 1.
 		*/
-		T a[A_ORDER - 1] = {};
+		P a[A_ORDER - 1] = {};
 		/** input state
 		x[0] = x_{n-1}
 		x[1] = x_{n-2}
@@ -48,7 +71,16 @@ namespace Filter {
 			}
 		}
 
-		void setCoefficients(const T* b, const T* a) {
+		void copyCoefficients(Multi_Channel_IIR_Filter<B_ORDER, A_ORDER, T, N_C, P>* o) {
+			for (int i = 1; i < B_ORDER; i++) {
+				this->x[i - 1] = o->x[i - 1];
+			}
+			for (int i = 1; i < A_ORDER; i++) {
+				this->y[i - 1] = o->y[i - 1];
+			}
+		}
+
+		void setCoefficients(const P* b, const P* a) {
 			for (int i = 0; i < B_ORDER; i++) {
 				this->b[i] = b[i];
 			}
@@ -124,9 +156,9 @@ namespace Filter {
 		NOTCH,
 		NUM_TYPES
 	};
-
-	template<typename T = float, int N_C = 2, BiQuad_Types TYPE = BiQuad_Types::LOWPASS>
-	struct Multi_Channel_BiQuad_Filter : Multi_Channel_IIR_Filter<3, 3, T, N_C> {
+	//racks BiQuad also done up for multichannel
+	template<typename T = float, int N_C = 2, BiQuad_Types TYPE = BiQuad_Types::LOWPASS, typename P = T>
+	struct Multi_Channel_BiQuad_Filter : Multi_Channel_IIR_Filter<3, 3, T, N_C, P> {
 
 		Multi_Channel_BiQuad_Filter() {
 			setParameters(0.f, 0.f, 1.f, TYPE);
@@ -138,11 +170,11 @@ namespace Filter {
 		V: gain
 		*/
 		//still allows to change type, but if left unfilled should remove switching
-		void setParameters(T f, T Q, T V, BiQuad_Types type = TYPE) {
-			T K = rack::simd::tan(_PI * f);
+		void setParameters(P f, P Q, P V, BiQuad_Types type = TYPE) {
+			P K = tanapp(_PI * f);
 			switch (type) {
 			case BiQuad_Types::LOWPASS_1POLE: {
-				this->a[0] = -std::exp(-_2_PI * f);
+				this->a[0] = -exp(-_2_PI * f);
 				this->a[1] = 0.f;
 				this->b[0] = 1.f + this->a[0];
 				this->b[1] = 0.f;
@@ -150,7 +182,7 @@ namespace Filter {
 			} break;
 
 			case BiQuad_Types::HIGHPASS_1POLE: {
-				this->a[0] = std::exp(-_2_PI * (0.5f - f));
+				this->a[0] = exp(-_2_PI * (0.5f - f));
 				this->a[1] = 0.f;
 				this->b[0] = 1.f - this->a[0];
 				this->b[1] = 0.f;
@@ -158,7 +190,7 @@ namespace Filter {
 			} break;
 
 			case BiQuad_Types::LOWPASS: {
-				T norm = 1.f / (1.f + K / Q + K * K);
+				P norm = 1.f / (1.f + K / Q + K * K);
 				this->b[0] = K * K * norm;
 				this->b[1] = 2.f * this->b[0];
 				this->b[2] = this->b[0];
@@ -167,7 +199,7 @@ namespace Filter {
 			} break;
 
 			case BiQuad_Types::HIGHPASS: {
-				T norm = 1.f / (1.f + K / Q + K * K);
+				P norm = 1.f / (1.f + K / Q + K * K);
 				this->b[0] = norm;
 				this->b[1] = -2.f * this->b[0];
 				this->b[2] = this->b[0];
@@ -177,47 +209,29 @@ namespace Filter {
 			} break;
 
 			case BiQuad_Types::LOWSHELF: {
-				T sqrtV = std::sqrt(V);
-				if (V >= 1.f) {
-					float norm = 1.f / (1.f + SQRT_2 * K + K * K);
-					this->b[0] = (1.f + SQRT_2 * sqrtV * K + V * K * K) * norm;
-					this->b[1] = 2.f * (V * K * K - 1.f) * norm;
-					this->b[2] = (1.f - SQRT_2 * sqrtV * K + V * K * K) * norm;
-					this->a[0] = 2.f * (K * K - 1.f) * norm;
-					this->a[1] = (1.f - SQRT_2 * K + K * K) * norm;
-				}
-				else {
-					float norm = 1.f / (1.f + SQRT_2 / sqrtV * K + K * K / V);
-					this->b[0] = (1.f + SQRT_2 * K + K * K) * norm;
-					this->b[1] = 2.f * (K * K - 1) * norm;
-					this->b[2] = (1.f - SQRT_2 * K + K * K) * norm;
-					this->a[0] = 2.f * (K * K / V - 1.f) * norm;
-					this->a[1] = (1.f - SQRT_2 / sqrtV * K + K * K / V) * norm;
-				}
+				P sqrtV = sqrt(V);
+				P side = V >= 1.f;
+				P norm = ifelse(side, 1.f / (1.f + SQRT_2 * K + K * K), 1.f / (1.f + SQRT_2 / sqrtV * K + K * K / V));
+				this->b[0] = ifelse(side, (1.f + SQRT_2 * sqrtV * K + V * K * K) * norm, (1.f + SQRT_2 * K + K * K) * norm);
+				this->b[1] = ifelse(side, 2.f * (V * K * K - 1.f) * norm, 2.f * (K * K - 1) * norm);
+				this->b[2] = ifelse(side, (1.f - SQRT_2 * sqrtV * K + V * K * K) * norm, (1.f - SQRT_2 * K + K * K) * norm);
+				this->a[0] = ifelse(side, 2.f * (K * K - 1.f) * norm, 2.f * (K * K / V - 1.f) * norm);
+				this->a[1] = ifelse(side, (1.f - SQRT_2 * K + K * K) * norm, (1.f - SQRT_2 / sqrtV * K + K * K / V) * norm);
 			} break;
 
 			case BiQuad_Types::HIGHSHELF: {
-				T sqrtV = std::sqrt(V);
-				if (V >= 1.f) {
-					float norm = 1.f / (1.f + SQRT_2 * K + K * K);
-					this->b[0] = (V + SQRT_2 * sqrtV * K + K * K) * norm;
-					this->b[1] = 2.f * (K * K - V) * norm;
-					this->b[2] = (V - SQRT_2 * sqrtV * K + K * K) * norm;
-					this->a[0] = 2.f * (K * K - 1.f) * norm;
-					this->a[1] = (1.f - SQRT_2 * K + K * K) * norm;
-				}
-				else {
-					float norm = 1.f / (1.f / V + SQRT_2 / sqrtV * K + K * K);
-					this->b[0] = (1.f + SQRT_2 * K + K * K) * norm;
-					this->b[1] = 2.f * (K * K - 1.f) * norm;
-					this->b[2] = (1.f - SQRT_2 * K + K * K) * norm;
-					this->a[0] = 2.f * (K * K - 1.f / V) * norm;
-					this->a[1] = (1.f / V - SQRT_2 / sqrtV * K + K * K) * norm;
-				}
+				P sqrtV = sqrt(V);
+				P side = V >= 1.f;
+				P norm = ifelse(side, 1.f / (1.f + SQRT_2 * K + K * K), 1.f / (1.f / V + SQRT_2 / sqrtV * K + K * K));
+				this->b[0] = ifelse(side, (V + SQRT_2 * sqrtV * K + K * K) * norm, (1.f + SQRT_2 * K + K * K) * norm);
+				this->b[1] = ifelse(side, 2.f * (K * K - V) * norm, 2.f * (K * K - 1.f) * norm);
+				this->b[2] = ifelse(side, (V - SQRT_2 * sqrtV * K + K * K) * norm, (1.f - SQRT_2 * K + K * K) * norm);
+				this->a[0] = ifelse(side, 2.f * (K * K - 1.f) * norm, 2.f * (K * K - 1.f / V) * norm);
+				this->a[1] = ifelse(side, (1.f - SQRT_2 * K + K * K) * norm, (1.f / V - SQRT_2 / sqrtV * K + K * K) * norm);
 			} break;
 
 			case BiQuad_Types::BANDPASS: {
-				T norm = 1.f / (1.f + K / Q + K * K);
+				P norm = 1.f / (1.f + K / Q + K * K);
 				this->b[0] = K / Q * norm;
 				this->b[1] = 0.f;
 				this->b[2] = -this->b[0];
@@ -226,26 +240,17 @@ namespace Filter {
 			} break;
 
 			case BiQuad_Types::PEAK: {
-				if (V >= 1.f) {
-					T norm = 1.f / (1.f + K / Q + K * K);
-					this->b[0] = (1.f + K / Q * V + K * K) * norm;
-					this->b[1] = 2.f * (K * K - 1.f) * norm;
-					this->b[2] = (1.f - K / Q * V + K * K) * norm;
-					this->a[0] = this->b[1];
-					this->a[1] = (1.f - K / Q + K * K) * norm;
-				}
-				else {
-					T norm = 1.f / (1.f + K / Q / V + K * K);
-					this->b[0] = (1.f + K / Q + K * K) * norm;
-					this->b[1] = 2.f * (K * K - 1.f) * norm;
-					this->b[2] = (1.f - K / Q + K * K) * norm;
-					this->a[0] = this->b[1];
-					this->a[1] = (1.f - K / Q / V + K * K) * norm;
-				}
+				P side = V >= 1.f;
+				P norm = ifelse(side, 1.f / (1.f + K / Q + K * K), 1.f / (1.f + K / Q / V + K * K));
+				this->b[0] = ifelse(side, (1.f + K / Q * V + K * K) * norm, (1.f + K / Q + K * K) * norm);
+				this->b[1] = ifelse(side, 2.f * (K * K - 1.f) * norm, 2.f * (K * K - 1.f) * norm);
+				this->b[2] = ifelse(side, (1.f - K / Q * V + K * K) * norm, (1.f - K / Q + K * K) * norm);
+				this->a[0] = ifelse(side, this->b[1], this->b[1]);
+				this->a[1] = ifelse(side, (1.f - K / Q + K * K) * norm, (1.f - K / Q / V + K * K) * norm);
 			} break;
 
 			case BiQuad_Types::NOTCH: {
-				T norm = 1.f / (1.f + K / Q + K * K);
+				P norm = 1.f / (1.f + K / Q + K * K);
 				this->b[0] = (1.f + K * K) * norm;
 				this->b[1] = 2.f * (K * K - 1.f) * norm;
 				this->b[2] = this->b[0];
@@ -304,99 +309,70 @@ namespace Filter {
 		
 	};
 
-	template <typename T = float, size_t S = 44100, int N = 4>
-	struct AllP1Smear {
-		AllPass1st<T, S> AllP[N];
-		void reset() {
-			for (int i = 0; i < N; ++i) {
-				AllP[i].reset();
-			}
-		}
-		AllP1Smear() {
-			this->reset();
-		}
-		//fund = setof initial delays, mod between 0 - 1, trgt = set of spread delays
-		void setSmear(float* fund, float mod, float* trgt, float sr) {
-			for (int b = 0; b < N; ++b) {
-				AllP[b].setCoeffs(fund[b] + (mod * trgt[b]), 0.35f, sr);
-			}
-		}
-
-		T SmearSerial(T in) {
-			T ser = in;
-			for (int a = 0; a < N; a += 1) {
-				ser = AllP[a].process(ser);
-			}
-			return ser;
-		}
-	};
-
-
-	template <typename T = float>
+	//2nd order difference equation allows for frequency and bandwidth
+	template <typename T = float, typename P = T>
 	struct AllPass2nd {
-		/*
-		wh = current sample out of 3 in buffer
-		X[n]  = dry input buffer
-		Y[n] = final output
-		d = break frequency coefficient
-		c = bandwidth coefficient
-		*/
-		int wh = 0;
-		//T V[3] = { 0, 0, 0 };
-		T X[3] = { 0, 0, 0 };
-		T Y[3] = { 0, 0, 0 };
-		T d = 0.2;
-		T c = 0.2;
-		T a[3] = { 0, 0, 0 };
-		T b[3] = { 0, 0, 0 };
 
+		T X[3];
+		T Y[3];
+		P d = 0.2;
+		P c = 0.2;
+		Slew_Limiter<P> c_slew;
+		Slew_Limiter<P> d_slew;
 
 		void reset() {
-			//std::memset(V, (T)0, sizeof(T) * 3);
-			std::memset(this->X, (T)0, sizeof(T) * 3);
-			std::memset(this->Y, (T)0, sizeof(T) * 3);
-			std::memset(this->a, (T)0, sizeof(T) * 3);
-			std::memset(this->b, (T)0, sizeof(T) * 3);
-			wh = 0;
+			for (int i = 0; i < 3; ++i) {
+				X[i] = 0.f;
+				Y[i] = 0.f;
+			}
 
 		}
 
 		AllPass2nd() {
 			this->reset();
+			c_slew.Set_Slew_Time(P(2.8), P(2.8), P(1.f / 44100.f));
+			d_slew.Set_Slew_Time(P(2.8), P(2.8), P(1.f / 44100.f));
+			setCoeffs(P(1000), P(1000), P(44100));
 		}
 
 		//equations found at TheWolfSound
 		//cutoff and band  given in Hz
-		void setCoeffs(T cutoff, T band, T samplerate) {
-			T tang = tanapp((_PI * band) / samplerate);
+		void setCoeffs(P cutoff, P band, float samplerate) {
+			P tang = tanapp(_PI * band / samplerate);
 			this->c = (tang - 1.f) / (tang + 1.f);
-			this->d = -cos((_PI * cutoff) / samplerate);
-			this->a[0] = -this->c;
-			this->a[1] = this->d * (1.f - this->c);
-			this->a[2] = 1.f;
-			this->b[0] = 0;
-			this->b[1] = this->a[1];
-			this->b[2] = this->a[0];
+			this->d = -cos(_2_PI * cutoff / samplerate);
 		}
-		
-		inline T process(T in) {
-			this->X[wh] = in;
-			this->Y[wh] = (this->a[0] * this->X[this->wh]) + (this->a[1] * this->X[wraparound(this->wh, 1, 3, true)]) + (this->a[2] * this->X[wraparound(this->wh, 2, 3, true)])
-				- (this->b[1] * this->Y[wraparound(this->wh, 1, 3, true)]) - (this->b[2] * this->Y[wraparound(this->wh, 2, 3, true)]);
-			/*T Y = 0;
+		//copy only from another Allpass2nd		
+		void copyCoeffs(AllPass2nd<T, P>* o) {
+			this->c = o->c;
+			this->d = o->d;
+		}
+		P get_c() {
+			return this->c;
+		}
+		P get_d() {
+			return this->d;
+		}
+		T process(T in) {
+			P cc = c_slew.process(this->c);
+			P dd = d_slew.process(this->d);
+			this->X[0] = in;
+			this->Y[0] = (-cc * X[0]) + (dd * (1.f - cc) * X[1]) + X[2]
+				- (dd * (1.f - cc) * Y[1]) + (cc * Y[2]);
 
-			this->V[this->wh] = a[2] * in - ((a[1]) * this->V[wraparound(this->wh - 1, 3)])
-							+ (-a[0] * this->V[wraparound(this->wh - 2, 3)]);
-			Y = (b[2] * this->V[this->wh]) + ((b[1]) * this->V[wraparound(this->wh - 1, 3)]) + this->V[wraparound(this->wh - 2, 3)];
-			*/
-			auto hh = this->wh;
-			++this->wh;
-			this->wh %= 3;
-			return this->Y[hh];
+			X[2] = X[1];
+			X[1] = X[0];
+			Y[2] = Y[1];
+			Y[1] = Y[0];
+
+			return this->Y[0];
 		}
 		
 	};
-	//some types u want filtered dont want the same type as parameters
+
+
+
+	//crossfading dj style filter(lp bottom half, hp top half)
 	template <typename T = float, typename P = T>
 	struct SFRCFilter {
 		rack::dsp::TRCFilter<T> _low;
@@ -422,8 +398,158 @@ namespace Filter {
 		}
 	};
 
+	//****//
+	//Set of Simple one pole Filters
+	//****//
+	
+	//can process frames as T, but P needs to be single value
+	template<typename T = float, typename P = T>
+	struct Simple_LP {
+		P cutoff;
+		P _beta;
+		P _alpha;
+		T _d;
+		Simple_LP() {
+			cutoff = 1000.f;
+			clear();
+		}
+		void clear() {
 
+			_d = 0.f;
+		}
+		void Set_Cutoff(P cut, float sr, LydD::Frequency_Types type = LydD::Frequency_Types::HZ) {
+			float c = TypeToFrequencyConvert(cut, type, sr);
+			P max_cut = sr * 0.5f;
+			c = rack::math::clamp(c, P(0), max_cut);
+			if (cutoff == c) return;
+			cutoff = c;
+			
+			float st = 1.f / sr;
+			_beta = std::expf(-_2_PI * cutoff * st);
+			_alpha = 1.f - _beta;
+		}
+		T process(T in) {
+			_d = _alpha * in + _d * _beta;
+			T out = _d;
+			return out;
+		}
+	};
+	template<typename T = float, typename P = T>
+	struct Simple_HP {
+		P cutoff;
+		P a[2]{ 0, 0 };
+		P b = 0;
+		T _x[2];
+		T _y[2];
+		
+		Simple_HP() {
+			cutoff = 20.f;
+			clear();
+		}
+		void clear() {
 
+			for (int i = 0; i < 2; ++i) {
+				_x[i] = 0;
+				_y[i] = 0;
+			}
+		}
+
+		void Set_Cutoff(P cut, float sr, LydD::Frequency_Types type = LydD::Frequency_Types::HZ) {
+			float c = TypeToFrequencyConvert(cut, type, sr);
+			P max_cut = sr * 0.5f;
+			c = rack::math::clamp(c, P(0), max_cut);
+			if (cutoff == c) return;
+			cutoff = c;
+			float st = 1.f / sr;
+			b = std::expf(-_2_PI * cutoff * st);
+			a[0] = (1.0 + b) * 0.5f;
+			a[1] = -a[0];
+		}
+
+		T process(T in) {
+			_x[0] = in;
+			_y[0] = a[0] * _x[0] + a[1] * _x[1] + b * _y[1];
+			_y[1] = _y[0];
+			_x[1] = _x[0];
+			return _y[0];
+		}
+	};
+	template<typename T = float, typename P = T>
+	struct Simple_BP {
+		Simple_LP<T, P> hi_cut;
+		Simple_HP<T, P> lo_cut;
+		P centre; 
+		P band_width;
+		P nyquist;
+		P min_freq;
+
+		Simple_BP() {
+			band_width = (P)100;
+			min_freq = (P)10;
+			nyquist = (P)22000;
+		}
+
+		void clear() {
+			hi_cut.clear();
+			lo_cut.clear();
+		}
+
+		//center_freq amd span given in Hz
+		void Set_Params(P center_freq, P span, float sr) {
+			nyquist = sr * 0.5f;
+			band_width = span;
+			centre = center_freq;
+			P hspan = band_width * 0.5f;
+			P hi = rack::math::clamp(center_freq + hspan, min_freq, nyquist);
+			P lo = rack::math::clamp(center_freq - hspan, min_freq, nyquist);
+			hi_cut.Set_Cutoff(hi, sr);
+			lo_cut.Set_Cutoff(lo, sr);
+		}
+		T process(T in) {
+			T lops = hi_cut.process(in);
+			T hips = lo_cut.process(lops);
+			return hips;
+		}
+	};
+	template<typename T = float, typename P = T>
+	struct Simple_BR {
+		Simple_LP<T, P> hi_cut;
+		Simple_HP<T, P> lo_cut;
+		P centre;
+		P band_width;
+		P nyquist;
+		P min_freq;
+
+		Simple_BR() {
+			band_width = (P)100;
+			min_freq = (P)10;
+			nyquist = (P)22000;
+		}
+
+		void clear() {
+			hi_cut.clear();
+			lo_cut.clear();
+		}
+
+		//center_freq amd span given in Hz
+		void Set_Params(P center_freq, P span, float sr) {
+			nyquist = sr * 0.5f;
+			band_width = span;
+			centre = center_freq;
+			P hspan = band_width * 0.5f;
+			P hi = rack::math::clamp(center_freq - hspan, min_freq, nyquist);
+			P lo = rack::math::clamp(center_freq + hspan, min_freq, nyquist);
+			hi_cut.Set_Cutoff(hi, sr);
+			lo_cut.Set_Cutoff(lo, sr);
+		}
+		T process(T in) {
+			T lops = hi_cut.process(in);
+			T hips = lo_cut.process(in);
+			return lops + hips;
+		}
+	};
+
+	//********* all below is for comb filters, kinda unused atm *********//
 	//WARNING:: S must be a power of 2
 	//for one-in/one-out style delays
 	//double ring format allows you to pull blocks if you wish as long as they are less than S in size

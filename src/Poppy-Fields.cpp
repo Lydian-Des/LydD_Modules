@@ -79,7 +79,7 @@ struct PoppyModule : Module
         INVERT_LIGHT,
         MIRROR_LIGHT,
         JULIA_LIGHT,
-        REVERSE_LIGHT,
+        ENUMS(REVERSE_LIGHT, 3),
         ENUMS(QUALITY_LIGHT, 3),
         ENUMS(FRACTAL_TYPE_LIGHT, 3),
         ENUMS(AUX_TYPE_LIGHT, 3),
@@ -270,13 +270,12 @@ struct PoppyModule : Module
             //fracTex.lock();
             connections(args);
             Lights(args);
-            //fracTex.unlock();
+
         }
         if (loopCounter % 16 == 0) {
-            //fracTex.lock();
+
             combineParameters(args);
             //this reeeeeally should eventually be tossed to a thread
-            //fracTex.unlock();
             createSequence();           
         }
         
@@ -290,7 +289,9 @@ struct PoppyModule : Module
         lights[MIRROR_LIGHT].setBrightness(mirror);
         lights[INVERT_LIGHT].setBrightness(invert);
         lights[JULIA_LIGHT].setBrightness(julia);
-        lights[REVERSE_LIGHT].setBrightness(reverse);
+        lights[REVERSE_LIGHT + 0].setBrightness(reverse);
+        lights[REVERSE_LIGHT + 1].setBrightness(0.f);
+        lights[REVERSE_LIGHT + 2].setBrightness(reverse * 0.5f);
 
         switch (fractal) {
         case 0: {
@@ -492,12 +493,14 @@ struct PoppyModule : Module
     void set_sequence_size() {
         seqsize = params[ITERS_PARAM].value;
         if (inSizeconnect) {
-            seqsize = lerp(1, ITERS, 0, 5, rack::math::clamp(int(inputs[SEQ_LENGTH_INPUT].getVoltage(0)), 0, 5));
+            float st = LydD::clamp(inputs[SEQ_LENGTH_INPUT].getVoltage(0), 0.f, 5.f) * (float(ITERS) / 5.f);
+            seqsize = LydD::clamp(seqsize + int(st), 1, ITERS);
             seqsize = seqsize > 1 ? seqsize : 1;
         }
         seqstart = params[SEQ_START_PARAM].value;
         if (inStartconnect) {
-            seqstart = lerp(0, ITERS, 0, 5, rack::math::clamp(int(inputs[SEQ_START_INPUT].getVoltage(0)), 0, 5));
+            float st = LydD::clamp(inputs[SEQ_START_INPUT].getVoltage(0), 0.f, 5.f) * (float(ITERS) / 5.f);
+            seqstart = LydD::clamp(seqstart + int(st), 0, ITERS);
             seqstart = seqstart > 0 ? seqstart : 0;
         }
         shiftOffset = params[SHIFT_REGISTER_PARAM].value;
@@ -636,8 +639,6 @@ struct PoppyModule : Module
         //this also is necessary to tell when to draw the picture again
         //group the writing of shared parameters so i can lock it once here
         //how in tf do i make something like this 'lockless'
-        // {
-            //std::lock_guard<std::mutex> lock(fracTex);
 
             bool drawneeded = movexpr != MOVEX;
             drawneeded |= moveypr != MOVEY;
@@ -685,7 +686,6 @@ struct PoppyModule : Module
                         C = Zswap;
                         
                     }
-                //}
                     if (mirror) {
                         C = std::complex<float>(real(C), -imag(C));
                     }
@@ -850,6 +850,12 @@ struct PoppyModule : Module
             shiftValX = -shiftValX;
             shiftValY = -shiftValY;
         }
+        float fifth = 0.583333333333f;
+        float fourth = 0.4166666666667f;
+        float chx = (cvValX > 0.f) ? -fifth : fifth;
+        float chy = (cvValY > 0.f) ? -fourth : fourth;
+        shiftValX += chx;
+        shiftValY += chy;
         //Zooming in will spread outputs around middle of range
         float zoomFactor = 1.f + log10(zoomSpread);
         cvValX *= zoomFactor;
@@ -1001,46 +1007,11 @@ struct FracWidgetBuffer : FramebufferWidget {
         
     }
     void step() override {
-        //trying to only refresh the screen every so often. DOESNT WORK
-        /*if (Fracking->dirty) {
-            FramebufferWidget::setDirty(true);
-            Fracking->dirty = false;
-        }
-        else {
-            FramebufferWidget::setDirty(false);
-        }*/
         FramebufferWidget::step();
     }
     
 };
-//someday im gonna do openGL i swear
-//struct GLFracWidget : OpenGlWidget {
-//    brotPicker Brot;
-//    PoppyModule* Fracking;
-//    bool isWindowOpen;
-//    GLFracWidget(PoppyModule* module, Vec topLeft) {
-//        Fracking = module;
-//        box.pos = topLeft;
-//        isWindowOpen = true;
-//    }
-//
-//    void drawFrac(void) {
-//
-//    }
-//
-//    void drawFramebuffer() override
-//    {
-//        glViewport(0.0, 0.0, getFramebufferSize().x, getFramebufferSize().y);
-//        glClearColor(0.0, 0.0, 0.0, 1.0);
-//        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-//
-//        glMatrixMode(GL_PROJECTION);
-//        glLoadIdentity();
-//        glOrtho(0, 600, 0, 600, -1, 1);
-//        displayParticles();
-//        glEnd();
-//    }
-//};
+
 
 
 struct FracWidget : Widget {
@@ -1288,51 +1259,51 @@ struct PoppyWidget : ModuleWidget {
 		addChild(createWidget<ScrewSilver>(Vec(15, 365)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 365)));
 
-        addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(Vec(135, 185), module, PoppyModule::FRACTAL_TYPE_LIGHT));
+        addChild(createLight<LilButtonLight>(Vec(125, 162), module, PoppyModule::FRACTAL_TYPE_LIGHT));
         addChild(createLightCentered<MediumLight<BlueLight>>(Vec(167, 185), module, PoppyModule::JULIA_LIGHT));
-        addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(Vec(190, 305), module, PoppyModule::AUX_TYPE_LIGHT));
+        addChild(createLight<LilButtonLight>(Vec(199, 295), module, PoppyModule::AUX_TYPE_LIGHT));
         addChild(createLightCentered<MediumLight<BlueLight>>(Vec(190, 241), module, PoppyModule::INVERT_LIGHT));
         addChild(createLightCentered<MediumLight<BlueLight>>(Vec(108, 331), module, PoppyModule::MIRROR_LIGHT));
-        addChild(createLightCentered<MediumLight<BlueLight>>(Vec(63, 160), module, PoppyModule::REVERSE_LIGHT));
+        addChild(createLight<LilButtonLight>(Vec(41, 136), module, PoppyModule::REVERSE_LIGHT));
         addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(Vec(237,108), module, PoppyModule::QUALITY_LIGHT));
 
 
-        addInput(createInput<PurplePort>(Vec(10, 30), module, PoppyModule::CLOCK_INPUT));
-        addInput(createInput<PurplePort>(Vec(10, 65), module, PoppyModule::YI_CLOCK_INPUT));
-        addInput(createInput<PurplePort>(Vec(10, 100), module, PoppyModule::RESET_INPUT));
-        addInput(createInput<PurplePort>(Vec(10, 135), module, PoppyModule::REVERSE_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 33), module, PoppyModule::CLOCK_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 68), module, PoppyModule::YI_CLOCK_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 103), module, PoppyModule::RESET_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 138), module, PoppyModule::REVERSE_INPUT));
 
         addInput(createInput<PurplePort>(Vec(10, 291), module, PoppyModule::Z_X_INPUT));
         addInput(createInput<PurplePort>(Vec(10, 331), module, PoppyModule::Z_YI_INPUT));
         addInput(createInput<PurplePort>(Vec(45, 291), module, PoppyModule::C_X_INPUT));
         addInput(createInput<PurplePort>(Vec(45, 331), module, PoppyModule::C_YI_INPUT));
         addInput(createInput<PurplePort>(Vec(80, 291), module, PoppyModule::EXP_X_INPUT));
-        addInput(createInput<PurplePort>(Vec(267,191), module, PoppyModule::SEQ_LENGTH_INPUT));
-        addInput(createInput<PurplePort>(Vec(267, 156), module, PoppyModule::SEQ_START_INPUT));
-        addInput(createInput<PurplePort>(Vec(120, 331), module, PoppyModule::SLEW_X_INPUT));
-        addInput(createInput<PurplePort>(Vec(155, 331), module, PoppyModule::SLEW_Y_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(270,194), module, PoppyModule::SEQ_LENGTH_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(270, 160), module, PoppyModule::SEQ_START_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(123, 334), module, PoppyModule::SLEW_X_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(158, 334), module, PoppyModule::SLEW_Y_INPUT));
         
 
-        addParam(createParam<RoundHugeBlackKnob>(Vec(18, 205), module, PoppyModule::Z_X_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(30.6, 217.6), module, PoppyModule::Z_YI_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(76, 173), module, PoppyModule::EXP_X_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(231, 191), module, PoppyModule::ITERS_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(212, 156), module, PoppyModule::SEQ_START_PARAM));
+        addParam(createParam<HugePurpleKnob>(Vec(18, 205), module, PoppyModule::Z_X_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(30.6, 217.6), module, PoppyModule::Z_YI_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(76, 173), module, PoppyModule::EXP_X_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(231, 191), module, PoppyModule::ITERS_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(212, 156), module, PoppyModule::SEQ_START_PARAM));
         addParam(createParam<Trimpot>(Vec(199, 268), module, PoppyModule::SHIFT_REGISTER_PARAM));
-        addParam(createParam<RoundHugeBlackKnob>(Vec(123.081, 205), module, PoppyModule::C_X_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(135.826, 217.8), module, PoppyModule::C_YI_PARAM));
-        addParam(createParam<RoundHugeBlackKnob>(Vec(237, 26.5), module, PoppyModule::MOVE_X_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(249.8, 39.3), module, PoppyModule::MOVE_YI_PARAM));
-        addParam(createParam<RoundLargeBlackKnob>(Vec(254, 106), module, PoppyModule::ZOOM_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(120, 291), module, PoppyModule::SLEW_X_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(155, 291), module, PoppyModule::SLEW_Y_PARAM));
+        addParam(createParam<HugePurpleKnob>(Vec(123.081, 205), module, PoppyModule::C_X_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(135.826, 217.8), module, PoppyModule::C_YI_PARAM));
+        addParam(createParam<HugePurpleKnob>(Vec(237, 26.5), module, PoppyModule::MOVE_X_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(249.8, 39.3), module, PoppyModule::MOVE_YI_PARAM));
+        addParam(createParam<LargePurpleKnob>(Vec(254, 106), module, PoppyModule::ZOOM_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(120, 291), module, PoppyModule::SLEW_X_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(155, 291), module, PoppyModule::SLEW_Y_PARAM));
 
-        addParam(createParam<VCVButton>(Vec(41, 48), module, PoppyModule::CLOCK_BUTTON_PARAM));
-        addParam(createParam<VCVButton>(Vec(41, 101), module, PoppyModule::RESET_BUTTON_PARAM));
-        addParam(createParam<VCVButton>(Vec(41, 136), module, PoppyModule::REVERSE_BUTTON_PARAM));
-        addParam(createParam<VCVButton>(Vec(125, 162), module, PoppyModule::FRACT_BUTTON_PARAM));
+        addParam(createParam<LilButton>(Vec(41, 48), module, PoppyModule::CLOCK_BUTTON_PARAM));
+        addParam(createParam<LilButton>(Vec(41, 101), module, PoppyModule::RESET_BUTTON_PARAM));
+        addParam(createParam<LilButton>(Vec(41, 136), module, PoppyModule::REVERSE_BUTTON_PARAM));
+        addParam(createParam<LilButton>(Vec(125, 162), module, PoppyModule::FRACT_BUTTON_PARAM));
         addParam(createParam<VCVButton>(Vec(157, 162), module, PoppyModule::JULIA_BUTTON_PARAM));
-        addParam(createParam<VCVButton>(Vec(199, 295), module, PoppyModule::AUX_BUTTON_PARAM));
+        addParam(createParam<LilButton>(Vec(199, 295), module, PoppyModule::AUX_BUTTON_PARAM));
         addParam(createParam<VCVButton>(Vec(82, 332), module, PoppyModule::MIRROR_BUTTON_PARAM));
         addParam(createParam<VCVButton>(Vec(198, 232), module, PoppyModule::INVERT_BUTTON_PARAM));        
         addParam(createParam<VCVButton>(Vec(235, 83), module, PoppyModule::QUALITY_BUTTON_PARAM));

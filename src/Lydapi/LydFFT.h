@@ -7,6 +7,14 @@
 #include <atomic>
 #include <complex>
 
+/// <summary>
+/// 
+/// DONT USE ME YET PLEASE IM NOT READY
+/// DONT USE ME YET PLEASE IM NOT READY
+/// DONT USE ME YET PLEASE IM NOT READY
+/// 
+/// </summary>
+
 namespace LydD {
     template<typename T = float>
     T wrapWindow(T value, T min, T max) {

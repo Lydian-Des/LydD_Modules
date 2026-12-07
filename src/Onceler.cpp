@@ -512,13 +512,13 @@ struct OncelerPanelWidget : ModuleWidget {
         
         for (int i = 0; i < 4; ++i) {
             addInput(createInput<PurplePort>(Vec(axeX, row1Y + (i * distY)), module, OncelerModule::AXE_INPUTS + i));
-            addInput(createInput<PurplePort>(Vec(axeX, row2Y + (i * distY)), module, OncelerModule::REDONT_INPUTS + i));
+            addInput(createInput<SmallSilverPort>(Vec(axeX + 3, row2Y + 3 + (i * distY)), module, OncelerModule::REDONT_INPUTS + i));
             addInput(createInput<PurplePort>(Vec(speakX, speakY + (i * distY)), module, OncelerModule::SPEAK_INPUTS + i));
             addInput(createInput<PurplePort>(Vec(CWinX, CutsY + (i * distY)), module, OncelerModule::CUTS_INPUTS + i));
             addInput(createInput<PurplePort>(Vec(CWinX, WaitY + (i * distY)), module, OncelerModule::WAIT_INPUTS + i));
         }
         for(int i = 0; i < 4; ++i) {
-            addParam(createParam<RoundSmallBlackKnob>(Vec(90.5, 34 + (i * distY)), module, OncelerModule::CUTS_PARAMS + i));
+            addParam(createParam<SmallPurpleKnob>(Vec(90.5, 34 + (i * distY)), module, OncelerModule::CUTS_PARAMS + i));
             addParam(createParam<Trimpot>(Vec(94, 65 + (i * distY)), module, OncelerModule::WAIT_PARAMS + i));
             addParam(createParam<VCVButton>(Vec(12, reButY + (i * distY)), module, OncelerModule::REDONT_BUTTON_PARAMS + i));
             addParam(createParam<VCVButton>(Vec(olrButX, olrButY + (i * distY)), module, OncelerModule::HOLDT_BUTTON_PARAMS + i));

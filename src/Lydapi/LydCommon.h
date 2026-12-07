@@ -6,7 +6,7 @@
 namespace LydD {
     //why doesnt C++ have a frgn sgn function
     template <typename T>
-    int sgn(T val) {
+    T sgn(T val) {
         return ((T)0 < val) - (val < (T)0);
     }
 //mod and ceil from repelzen for working with negatives
@@ -23,13 +23,8 @@ namespace LydD {
         //e.g. val almost 0, dt negative -- val either goes neg or underflows
         // -- add max in, automatically brings into range for wrapping
         T nxt = rack::simd::fmod(mod, max);
-        //mod = rack::simd::ifelse(val < mod, (-val / max) + 1, 0);
-        return nxt; //rack::simd::fmod(val + max * mod, max);
+        return nxt; 
     }
-    //template<>
-    //int wraparound<int>(int val, int dt, int max, bool is_decrement = false);
-    //template<>
-    //size_t wraparound<size_t>(size_t val, size_t dt, size_t max, bool is_decrement = false);
 
     //min must always be less than max
     template<typename T = float>
@@ -85,6 +80,49 @@ namespace LydD {
         T d = x1;
         return (a * fr * frsq) + (b * frsq) + (c * fr) + d;
     }
+
+    //needed my own here for further overloads that need the name available down the chain
+    using rack::math::clamp;
+    template<typename T = float>
+    T clamp(T x, T a = T(0), T b = T(0)) {
+        return fmin(fmax(x, a), b);
+    }
+
+    //m = min compare, v is value ur looking at
+    //  k is knee size as partof whole : 0.2 is actual size 0.2, not 0.2% or smthn
+    template<typename T = float>
+    T smooth_min(T v, T m, T k) {
+        if (k <= T(0)) return fmin(m, k);
+        T h = fmax(k - abs(m - v), T(0)) / k;
+        return fmin(m, v) - h * h * k * T(0.25);
+
+    }
+
+    template<typename T = float>
+    T smooth_max(T v, T m, T k) {
+        if (k <= T(0)) return fmax(m, k);
+        T h = fmax(k - abs(m - v), T(0)) / k;
+        return fmax(m, v) + h * h * k * T(0.25);
+    }
+    template<typename T = float>
+    T smooth_clamp(T val, T min, T max, T knee) {
+        return smooth_min(smooth_max(min, val, knee), max, knee);
+    }
+    //tweaked vcv fundamental vcf drive with a bit of an inverse relationship to amplitude 
+    template<typename T = float>
+    T driveClamp(T wave) {
+        T wu = 1.f / (abs(wave) + 1.f);
+        wu *= wu;
+        wu *= wu;
+        wave *= wu + 2.f; //force down *less gain* if wave is high amplitude
+        wave *= (21.f + wave * wave) / (21.f + 3.f * wave * wave);
+        wave *= 2.5f;
+        wave = clamp(wave, -(5.f), 5.f);
+        return wave;
+    }
+
+
+
 //a sqrt approx i found, forget where
     template <typename T = float>
     T loosesqrt(T x) {
@@ -119,45 +157,5 @@ namespace LydD {
     template<>
     void incrementPhase<rack::simd::float_4>(rack::simd::float_4 pitch, float sampleRate, rack::simd::float_4* phase, rack::simd::float_4 limit);
 
-
-//basic Buttons
-//  NOTE::: types can be the same
-    //increments value wrapped by limit each time pressed( press > 1)
-    template<typename T = float, typename B = bool, typename I = int>
-    void incrementButton(T press, B* set, I limit, I* value) {
-        I Zmask = 0;
-        I mask = 1;
-        I val = *value;
-        //while the button isnt being pressed, set is 'false'
-        B preset = *set;
-        *set = rack::simd::ifelse(press < mask, Zmask, mask);
-        //at the moment the button is pressed, preset != set, specifically preset==0 < set==1
-        val = rack::simd::ifelse(preset < *set, val + mask, val);
-        val = rack::simd::fmod(val, limit);
-        *value = val;
-    }
-    //returns set == true (1) on the frame the button is pressed( press > 1)  
-    template<typename T = float, typename B= bool>
-    void momentButton(T press, B* set, B* reset) {
-        B Zmask = 0;
-        B mask = 1;
-        B preset = *reset;
-        *reset = rack::simd::ifelse(press < mask, Zmask, mask);
-        //at the moment the button is pressed, preset != reset, specifically preset==0 < reset==1
-        *set = rack::simd::ifelse(preset < *reset, mask, Zmask);
-    }
-    //returns set != set(latching behavior) each time pressed(press > 1)
-    template<typename T = float, typename B = bool>
-    void latchButton(T press, B* set, B* reset) {
-        B Zmask = 0;
-        B mask = 1;
-        B preset = *reset;
-        *reset = rack::simd::ifelse(press < mask, Zmask, mask);
-        //tap wil trigger once each time press rises
-        B tap = rack::simd::ifelse(preset < *reset, mask, Zmask);
-        //if tap ==1 , if set ==0 -> set = 1 ,elseif set == 1 ->set = 0
-        B flip = rack::simd::fmod(*set + 1, (T)2);
-        *set = rack::simd::ifelse(tap == mask, flip, *set);
-    }
 
 }

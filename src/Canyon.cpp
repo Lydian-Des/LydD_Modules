@@ -1,8 +1,5 @@
 #include "plugin.hpp"
 #include <cmath>
-#include "Lydapi/LydEQ.h"
-#include "Lydapi/LydDelayLine.h"
-#include "Lydapi/LydTime.h"
 
 #define MODULE_NAME CanyonModule
 #define PANEL "Canyon_panel.svg"
@@ -119,7 +116,6 @@ struct CanyonModule : Module
         NUM_PARAMS
     };
     enum InputIds {
-
         ENUMS(DELAY_INPUT, 2),
         ENUMS(STONE_INPUT, 2),
         FEEDBACK_INPUT,
@@ -133,13 +129,8 @@ struct CanyonModule : Module
         ENUMS(CLOCK_INPUT, 2),
         NUM_INPUTS
     };
-    enum OutputIds {
-
-        
+    enum OutputIds {       
         ENUMS(AUDIO_OUTPUT, 2),
-        //enable if need debug
-        /*TESTOUT,
-        TESTOUT2,*/
         NUM_OUTPUTS
     };
     enum LightIds {
@@ -153,6 +144,7 @@ struct CanyonModule : Module
         NUM_LIGHTS
     };
 
+    #include "Theme/PanelVars.h"
 
     enum States {
         DUAL_MONO,
@@ -160,6 +152,8 @@ struct CanyonModule : Module
         CROSS_FEED,
         NUM_STATES
     };
+
+
     int State = 0;
 
 
@@ -250,6 +244,8 @@ struct CanyonModule : Module
         configInput(WET_INPUT, "Wet Mix");
 
         loopCounter.store(0);
+        #include "Theme/setDefaultInit.h"
+
     }
 
 
@@ -272,13 +268,8 @@ struct CanyonModule : Module
         
         if (loops % 16 == 0) {
             setLights(args);
-            //loopCounter.store(0);
         }
-        //else {
-            loopCounter.store(loops + 1);
-        //}
-
-        
+        loopCounter.store((loops + 1) & 63);    
     }
 
     void getExtClock(const ProcessArgs& args) {
@@ -316,7 +307,7 @@ struct CanyonModule : Module
             Feed[1] = Dry[1] + lastWet[1];
             for (int a = 2; a < NUM_CHAN; ++a) {
                 int s = (a - 2) / 2;
-                float feed = /*Dry[a]*/ lastWet[a % 2] * Scatter[s] + lastWet[a];
+                float feed = /*Dry[a]*/ lastWet[a % 2] * Scatter[s];// +lastWet[a];
                 Feed[a] = feed;          
             }
             break;
@@ -342,21 +333,21 @@ struct CanyonModule : Module
                 int b = a + 1;
                 int s = (a - 2) / 2;
                 int t = (b - 2) / 2;
-                Feed[a] = /*Dry[a]*/ lastWet[0] * Scatter[s] + lastWet[b];
-                Feed[b] = /*Dry[b]*/ lastWet[1] * Scatter[t] + lastWet[a];
+                Feed[a] = /*Dry[a]*/ lastWet[0] * Scatter[s] - lastWet[b];
+                Feed[b] = /*Dry[b]*/ lastWet[1] * Scatter[t] - lastWet[a];
             }
 
             break;
         }
         case CROSS_FEED: {
             //both get Dry and their own output, + a percentage of others output
-            float FeedL = (Dry[0] + (lastWet[0] * 0.57) + (lastWet[1] * 0.43f));
-            float FeedR = (Dry[1] + (lastWet[1]*0.57) + (lastWet[0] * 0.43f));
+            float FeedL = (Dry[0] + (lastWet[0] * 0.57) - (lastWet[1] * 0.37f));
+            float FeedR = (Dry[1] + (lastWet[1]*0.57) - (lastWet[0] * 0.37f));
             Feed[0] = FeedL;
             Feed[1] = FeedR;
             for (int a = 2; a < NUM_CHAN; ++a) {
                 int s = (a - 2) / 2;
-                Feed[a] = /*Dry[a]*/ lastWet[a % 2] * Scatter[s] + (lastWet[a] * 0.57) + (lastWet[NUM_CHAN - (a - 2)] * 0.43f);
+                Feed[a] = /*Dry[a]*/ (lastWet[a % 2] + lastWet[a] * 0.57) * Scatter[s] - (lastWet[NUM_CHAN - (a - 2)] * 0.37f);
             }
             break;
         }
@@ -379,14 +370,14 @@ struct CanyonModule : Module
         lastR[0] = Wet[1] * Feedback;
         for (int l = 2; l < NUM_CHAN; l += 2) {
             int r = l + 1;
-            OutCo[l % 2] += Wet[l];
-            OutCo[r % 2] += Wet[r];
+            OutCo[l % 2] += Wet[l] * Feedback;
+            //OutCo[l % 2] /= 2.f;
+            OutCo[r % 2] += Wet[r] * Feedback;
+            //OutCo[r % 2] /= 2.f;
             int id = l / 2;
-            lastL[id] = Wet[l] * Feedback; 
-            lastR[id] = Wet[r] * Feedback;
+            lastL[id] = Wet[l] * Feedback * 0.75f; 
+            lastR[id] = Wet[r] * Feedback * 0.75f;
         }
-        //lastL = _Stone[0].process(lastL, stonePar[0]);
-        //lastR = _Stone[1].process(lastR, stonePar[1]);
         lastWet.interleave_LR(lastL, lastR);
         for (int b = 0; b < 2; ++b) {
             
@@ -394,23 +385,6 @@ struct CanyonModule : Module
             lastSample[b] = DelayOutput[b];
             DelayOutput[b] =  _Stone[b].process(Output, stonePar[b]);
         }
-        //debugOutput();
-    }
-
-    void debugOutput() {
-        //debug outputs
-       float w1 = (_Delay.inBuf._Rhead % (_Delay.inBuf.SI)) / float(_Delay.inBuf.SI);
-       float w2 = (_Delay.inBuf._Whead % (_Delay.inBuf.SI)) / float(_Delay.inBuf.SI);
-       float test[2] = { w1, w2 };
-       float test1 =  _Delay._blockWindow.getWindowInd(_Delay.outBuf[0]._Rhead % DELAY_BUFFER_SPACE);
-       float test2 =  _Delay._blockWindow.getWindowInd(_Delay.outBuf[1]._Rhead % DELAY_BUFFER_SPACE);
-       //outputs[TESTOUT].setChannels(2);
-       //outputs[TESTOUT2].setChannels(2);
-       for (int c = 0; c < 2; ++c) {
-           //outputs[TESTOUT].setVoltage(test[c], c);
-       }
-       //outputs[TESTOUT2].setVoltage(test1, 0);
-       //outputs[TESTOUT2].setVoltage(test2, 1);
     }
 
     void setOutputs(const ProcessArgs& args) {
@@ -421,7 +395,6 @@ struct CanyonModule : Module
 
         for (int a = 0; a < 2; ++a) {
             float upsamp = Filter::lazyAlias(DelayOutput[a], lastSample[a]);
-           // upsamp = _PitchSmooth[a].process(upsamp, pitchPar);
             float mixOut = (Dry[a] * dryMix) + (upsamp * wetMix);
             outputs[AUDIO_OUTPUT + a].setVoltage(mixOut, 0);
         }
@@ -477,9 +450,9 @@ struct CanyonModule : Module
         }
 
 
-        float feedbackPar = params[FEEDBACK_PARAM].value * 1.f;
-        Feedback = feedbackPar * (isinFeed ? (inputs[FEEDBACK_INPUT].getVoltage(0) / 5.f) : 1.f);
-        Feedback = rack::math::clamp(Feedback, 0.f, 1.f);
+        float feedbackPar = params[FEEDBACK_PARAM].value;
+        Feedback = feedbackPar + (isinFeed ? (inputs[FEEDBACK_INPUT].getVoltage(0) / 5.f) : 0.f);
+        Feedback = rack::math::clamp(Feedback, 0.f, 0.99f);
 
         dryMixPar = params[DRY_PARAM].value;
         wetMixPar = params[WET_PARAM].value;
@@ -496,7 +469,9 @@ struct CanyonModule : Module
         }
 
         float scatPar = params[SCATTER_PARAM].value;
-        float scatlr = scatPar * (isinScat ? inputs[SCATTER_INPUT].getVoltage(0) / 5.f : 1.f);
+        float scatIn = (isinScat) ? inputs[SCATTER_INPUT].getVoltage(0) / 5.f : 0.f;
+        scatIn *= 2.f;
+        float scatlr = scatPar + scatIn; 
         scatlr = rack::math::clamp(scatlr, 0.f, 4.f);
         for (int i = 0; i < (NUM_CHAN - 2) / 2; ++i) {
             float wght = scatlr - int(scatlr);
@@ -627,118 +602,44 @@ struct CanyonModule : Module
 
     json_t* dataToJson() override {
         json_t* rootJ = json_object();
+        json_t* panelJ = json_integer(currPanel);
+        json_object_set_new(rootJ, "Panel", panelJ);
         json_t* stateJ = json_integer(State);
         json_object_set_new(rootJ, "state", stateJ);
         return rootJ;
     }
 
     void dataFromJson(json_t* rootJ) override {
+        json_t* panelJ = json_object_get(rootJ, "Panel");
+        if (panelJ) currPanel = json_integer_value(panelJ);
         json_t* stateJ = json_object_get(rootJ, "state");
         if(stateJ) State = json_integer_value(stateJ);
     }
 
 };
 
-//template <typename TBase = RedGreenBlueLight>
+
 struct CanyonLLight : Components::TColorSVGLight_Stroke {
     CanyonLLight() {
         this->setSvg(Svg::load(asset::plugin(pluginInstance, "res/CanyonLights/CanWallL.svg")));
     }
 };
-//using CanyonLLight = TCanyonLLight<>;
 
-//template <typename TBase = RedGreenBlueLight>
 struct CanyonRLight : Components::TColorSVGLight_Stroke {
     CanyonRLight() {
         this->setSvg(Svg::load(asset::plugin(pluginInstance, "res/CanyonLights/CanWallR.svg")));
     }
 };
-//using CanyonRLight = TCanyonRLight<>;
+
 struct MoonLight : Components::TColorSVGLight {
     MoonLight() {
         this->setSvg(Svg::load(asset::plugin(pluginInstance, "res/CanyonLights/Moon.svg")));
     }
 };
+
 struct SunLight : Components::TColorSVGLight {
     SunLight() {
         this->setSvg(Svg::load(asset::plugin(pluginInstance, "res/CanyonLights/Sun.svg")));
-    }
-};
-struct CanButtonLight : Components::TColorSVGLight {
-    CanButtonLight() {
-        this->setSvg(Svg::load(asset::plugin(pluginInstance, "res/LilButtonLight.svg")));
-    }
-};
-
-struct modeLight : SvgWidget {
-    CanyonModule* module;
-    int which = 0;
-    float isHigh = 0.f;
-    float modecolor = 0.f;
-    modeLight() {
-    }
-    void Svg(std::string path) {
-        this->setSvg(Svg::load(asset::plugin(pluginInstance, path)));
-    }
-    void drawLayer(const DrawArgs& args, int layer) override {
-        if (module && svg && layer == 1) {
-            isHigh = module->ButtonPress[which];
-            modecolor = module->State * 0.24f;
-            nvgGlobalCompositeBlendFunc(args.vg, NVG_ONE_MINUS_DST_COLOR, NVG_ONE);
-
-            for (auto s = svg->handle->shapes; s; s = s->next) {
-                nvgFillColor(args.vg, nvgHSL(0.5f + modecolor, 0.8, isHigh / 2.f));
-
-                for (auto p = s->paths; p; p = p->next) {
-                    nvgBeginPath(args.vg);
-                    nvgMoveTo(args.vg, p->pts[0], p->pts[1]);
-                    for (auto i = 0; i < p->npts - 1; i += 3) {
-                        float* path = &p->pts[i * 2];
-                        nvgBezierTo(args.vg, path[2], path[3], path[4], path[5], path[6], path[7]);
-                    }
-                    if (p->closed)
-                        nvgLineTo(args.vg, p->pts[0], p->pts[1]);
-                    if (s->fill.type)
-                        nvgFill(args.vg);
-                }
-            }
-        }
-        Widget::drawLayer(args, layer);
-    }
-};
-
-struct FreezeLight : SvgWidget {
-    CanyonModule* module;
-    int which = 0;
-    float isHigh = 0.f;
-    FreezeLight() {
-    }
-    void Svg(std::string path) {
-        this->setSvg(Svg::load(asset::plugin(pluginInstance, path)));
-    }
-    void drawLayer(const DrawArgs& args, int layer) override {
-        if (module && svg && layer == 1) {
-            isHigh = module->ButtonPress[which];
-            nvgGlobalCompositeBlendFunc(args.vg, NVG_ONE_MINUS_DST_COLOR, NVG_ONE);
-
-            for (auto s = svg->handle->shapes; s; s = s->next) {
-                nvgFillColor(args.vg, nvgHSL(0.5f, 0.8, isHigh / 2.f));
-                
-                for (auto p = s->paths; p; p = p->next) {
-                    nvgBeginPath(args.vg);
-                    nvgMoveTo(args.vg, p->pts[0], p->pts[1]);
-                    for (auto i = 0; i < p->npts - 1; i += 3) {
-                        float* path = &p->pts[i * 2];
-                        nvgBezierTo(args.vg, path[2], path[3], path[4], path[5], path[6], path[7]);
-                    }
-                    if (p->closed)
-                        nvgLineTo(args.vg, p->pts[0], p->pts[1]);
-                    if (s->fill.type)
-                        nvgFill(args.vg);
-                }
-            }       
-        }
-        Widget::drawLayer(args, layer);
     }
 };
 
@@ -747,38 +648,37 @@ struct CanyonPanelWidget : ModuleWidget {
 
     //include struct for logo here so it has modules name
     #include "Theme/LogoLight.h"
+    std::string panel;
 
     CanyonPanelWidget(CanyonModule* module) {
         setModule(module);
-       // LydD::Components::setPlugin(pluginInstance);
-		setPanel(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Canyon_panel.svg")));
+        panel = PANEL;
+        //set panel on init
+        #include "Theme/initChoosePanel.h"
 
 		addChild(createWidget<ScrewSilver>(Vec(15, 0)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 0)));
 		addChild(createWidget<ScrewSilver>(Vec(15, 365)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 365)));
 
-      
-
-
-        addParam(createParam<RoundLargeBlackKnob>(Vec(10, 50.8), module, CanyonModule::DELAY_PARAM + 0));
-        addParam(createParam<RoundLargeBlackKnob>(Vec(104, 50.8), module, CanyonModule::DELAY_PARAM + 1));
+        addParam(createParam<LargePurpleKnob>(Vec(10, 50.8), module, CanyonModule::DELAY_PARAM + 0));
+        addParam(createParam<LargePurpleKnob>(Vec(104, 50.8), module, CanyonModule::DELAY_PARAM + 1));
         addParam(createParam<Trimpot>(Vec(52.5, 93), module, CanyonModule::DELAY_CV_PARAM + 0));
         addParam(createParam<Trimpot>(Vec(79 ,93), module, CanyonModule::DELAY_CV_PARAM + 1));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(119, 233), module, CanyonModule::FEEDBACK_PARAM));
-        addParam(createParam<RoundBlackKnob>(Vec(27, 115.5), module, CanyonModule::STONE_PARAM + 0));
-        addParam(createParam<RoundBlackKnob>(Vec(91.5, 115.5), module, CanyonModule::STONE_PARAM + 1));
+        addParam(createParam<SmallPurpleKnob>(Vec(119, 233), module, CanyonModule::FEEDBACK_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(27, 115.5), module, CanyonModule::STONE_PARAM + 0));
+        addParam(createParam<PurpleKnob>(Vec(91.5, 115.5), module, CanyonModule::STONE_PARAM + 1));
         addParam(createParam<Trimpot>(Vec(3.5, 107), module, CanyonModule::STONE_CV_PARAM + 0));
         addParam(createParam<Trimpot>(Vec(128, 107), module, CanyonModule::STONE_CV_PARAM + 1));
         addParam(createParam<LilButton>(Vec(120, 162), module, CanyonModule::FREEZE_DELAY_BUTTON));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(11, 169), module, CanyonModule::PITCH_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(63.5, 195.5), module, CanyonModule::SCATTER_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(11, 169), module, CanyonModule::PITCH_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(63.5, 195.5), module, CanyonModule::SCATTER_PARAM));
 
         addParam(createParam<LilButton>(Vec(120, 202), module, CanyonModule::REVERSE_BUTTON));
         addParam(createParam<LilButton>(Vec(64.5, 153.5), module, CanyonModule::MODE_BUTTON));
         
-        addParam(createParam<RoundSmallBlackKnob>(Vec(8.5, 226.5), module, CanyonModule::DRY_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(41.5, 226.5), module, CanyonModule::WET_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(8.5, 226.5), module, CanyonModule::DRY_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(41.5, 226.5), module, CanyonModule::WET_PARAM));
 
         float xins[5] = { 7.553f, 35.553f, 63.553f, 91.553f, 119.553f };
         float yins[3] = { 272.5f, 305.f, 338.f };
@@ -797,8 +697,8 @@ struct CanyonPanelWidget : ModuleWidget {
         addInput(createInput<PurplePort>(Vec(xins[2], yins[1]), module, CanyonModule::DRY_INPUT));
         addInput(createInput<PurplePort>(Vec(xins[2], yins[2]), module, CanyonModule::WET_INPUT));
 
-        addInput(createInput<PurplePort>(Vec(49.6, 34.5), module, CanyonModule::CLOCK_INPUT + 0));
-        addInput(createInput<PurplePort>(Vec(77.4, 34.5), module, CanyonModule::CLOCK_INPUT + 1));
+        addInput(createInput<SmallSilverPort>(Vec(52.6, 37.5), module, CanyonModule::CLOCK_INPUT + 0));
+        addInput(createInput<SmallSilverPort>(Vec(80.4, 37.5), module, CanyonModule::CLOCK_INPUT + 1));
 
 
         addOutput(createOutput<PurplePort>(Vec(xins[3], yins[2]), module, CanyonModule::AUDIO_OUTPUT + 0));
@@ -807,9 +707,9 @@ struct CanyonPanelWidget : ModuleWidget {
         /*addOutput(createOutput<PurplePort>(Vec(0, 88), module, CanyonModule::TESTOUT));
         addOutput(createOutput<PurplePort>(Vec(0, 120), module, CanyonModule::TESTOUT2));*/
         if (module) {
-            addChild(createLight<CanButtonLight>(Vec(120, 162), module, CanyonModule::FREEZE_LIGHT + 0));
-            addChild(createLight<CanButtonLight>(Vec(120, 202), module, CanyonModule::REVERSE_LIGHT + 0));
-            addChild(createLight<CanButtonLight>(Vec(64.5, 153.5), module, CanyonModule::MODE_LIGHT + 0));
+            addChild(createLight<LilButtonLight>(Vec(120, 162), module, CanyonModule::FREEZE_LIGHT + 0));
+            addChild(createLight<LilButtonLight>(Vec(120, 202), module, CanyonModule::REVERSE_LIGHT + 0));
+            addChild(createLight<LilButtonLight>(Vec(64.5, 153.5), module, CanyonModule::MODE_LIGHT + 0));
 
             addChild(createLight<CanyonLLight>(Vec(0, 100.344), module, CanyonModule::LEFT_WALL_LIGHT));
             addChild(createLight<CanyonRLight>(Vec(79.895, 100.849), module, CanyonModule::RIGHT_WALL_LIGHT));
@@ -824,6 +724,24 @@ struct CanyonPanelWidget : ModuleWidget {
             
         }
 
+    }
+
+    //give struct to menu containing panel options
+    #include "Theme/PanelList.h" 
+
+    void appendContextMenu(Menu* menu) override {
+        CanyonModule* module = dynamic_cast<CanyonModule*>(this->module);
+        assert(module);
+    
+        #include "Theme/CreatePanelMenu.h"
+    }
+
+    void step() override {
+        if (module) {
+            //change panel 
+            #include "Theme/UpdatePanel.h"
+        }
+        Widget::step();
     }
 
 };

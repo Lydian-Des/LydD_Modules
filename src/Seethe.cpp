@@ -9,102 +9,10 @@ static const int maxPolyphony = 1;
 
 using namespace LydD;
 
+using namespace LydD::Windower;
 
 
-template<typename T = float, int L = 1024>
-struct SaturateCurve {
-    enum CType {
-        FULL,
-        EVEN_HW, //half wave rectify
-        EVEN_FW, //full wave rectify
-        SIN,
-        NUM_CURVES
-    };
 
-    T CurveArray[L];
-    //as above, this sigmoid will only really be good for negative values of x
-    T sigmoid(T x) {
-        return 1.f / (1.f + EulerToPower(-x));
-    }
-    //run once at init, provided as constructor
-    void preComputeCurve(CType curve = FULL) {
-        switch (curve) {
-        default: {}
-        case FULL: {
-            for (int i = 0; i < L / 2; ++i) {
-                //create phase from -5 to +5 that will only travel from -5 to 0
-                T simInput = ((float)i / (float)L) * 10.f - 5.f;
-                //use symmetric nature to ease things
-                CurveArray[i] = sigmoid(simInput) * 2.f - 1.f;
-                CurveArray[L - i - 1] = -CurveArray[i];
-            }
-            break;
-        }
-        case EVEN_HW: {
-            for (int i = 0; i < L / 2; ++i) {
-                //create phase from -5 to +5
-                T simInput = ((float)i / (float)L) * 10.f - 5.f;
-                //the half wave version of even saturatio just cuts off negative voltages. harsh
-                CurveArray[i] = 0;
-                CurveArray[L - i - 1] = -(sigmoid(simInput) * 2.f - 1.f);
-            }
-            break;
-        }
-        case EVEN_FW: {
-            for (int i = 0; i < L / 2; ++i) {
-                //create phase from -5 to +5
-                T simInput = ((float)i / (float)L) * 10.f - 5.f;
-                T sigm = sigmoid(simInput) * 2.f - 1.f;
-                //full wave even is like bouncy ball
-                CurveArray[i] = -sigm;
-                CurveArray[L - i - 1] = -sigm;
-            }
-            break;
-        }
-        case SIN: {
-            for (int i = 0; i < L; ++i) {
-                //create phase from -5 to +5
-                //imprinting a sinusoid gives wavefoldery behavior 
-                T simInput = ((float)i / (float)L) * 10.f - 5.f;
-                T sigmee = sigmoid(simInput) * 2.f - 1.f;
-                T sigm = rack::simd::sin(simInput / 5.f * _2_PI) / 2.f;
-                sigm -= sigmee;
-                CurveArray[i] = sigm;
-
-            }
-            break;
-        }
-        }
-    }
-    SaturateCurve() {
-        preComputeCurve();
-    }
-    SaturateCurve(CType curve) {
-        preComputeCurve(curve);
-    }
-
-    T getCurveDirect(int frame) {
-        int pt = frame % L;
-        return CurveArray[pt];
-    }
-
-    //maps input in range +-5v to location on curvePar that ranges +-1
-    //inputs beyond +-5v are capped
-    
-    T applyCurve(T in, T tension) {
-        int center = L / 2;
-        //0v = center, 5v = L, -5v = 0
-        T inasdex = (in * (center / 5.f)) + center;
-        inasdex = rack::math::clamp(inasdex, (T)0, T(L - 1));
-        size_t dex = std::floor(inasdex);
-        float frac = inasdex - dex;
-        T curve = rack::math::crossfade(CurveArray[dex], CurveArray[dex + 1],  frac);
-        curve = normalCurve(-1.f, 1.f, curve, tension);
-        //scale back from curvePar to input range capped at +-5v
-        curve *= 5.f;
-        return curve;
-    }
-};
 
 struct SeetheModule : Module
 {
@@ -135,6 +43,8 @@ struct SeetheModule : Module
 
         NUM_LIGHTS
     };
+    #include "Theme/PanelVars.h"
+
 
     int loopCounter = 0;
 
@@ -184,6 +94,8 @@ struct SeetheModule : Module
         _bands[0].setParameters(_bands[0].LOWPASS, 0.0181f, 4.f, 1.f);
         _bands[1].setParameters(_bands[1].BANDPASS, 0.034f, 2.f, 1.f);
         _bands[2].setParameters(_bands[2].HIGHPASS, 0.0476f, 4.f, 1.f);
+        #include "Theme/setDefaultInit.h"
+
     }
     
 
@@ -300,12 +212,14 @@ struct SeetheModule : Module
     //wow this module actually doesnt have to remember anything
     json_t* dataToJson() override {
         json_t* rootJ = json_object();
-
+        json_t* panelJ = json_integer(currPanel);
+        json_object_set_new(rootJ, "Panel", panelJ);
         return rootJ;
     }
 
     void dataFromJson(json_t* rootJ) override {
-
+        json_t* panelJ = json_object_get(rootJ, "Panel");
+        if (panelJ) currPanel = json_integer_value(panelJ);
     }
 
 };
@@ -316,11 +230,14 @@ struct SeethePanelWidget : ModuleWidget {
 
     //include struct for logo here so it has modules name
     #include "Theme/LogoLight.h"
+    std::string panel;
 
     SeethePanelWidget(SeetheModule* module) {
         setModule(module);
-        //LydD::Components::setPlugin(pluginInstance);
-		setPanel(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Seethe_panel.svg")));
+        panel = PANEL;
+        //set panel on init
+        #include "Theme/initChoosePanel.h"
+		//setPanel(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Seethe_panel.svg")));
 
 		addChild(createWidget<ScrewSilver>(Vec(15, 0)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 0)));
@@ -332,10 +249,10 @@ struct SeethePanelWidget : ModuleWidget {
         float mX[3] = { 13.773f, 75.826f,  137.222f };
         float cdwX[3] = { 16.61f, 77.779f, 138.954f };
         for (int p = 0; p < 3; ++p) {
-            addParam(createParam<RoundLargeBlackKnob>(Vec(dX[p], pY[0]), module, SeetheModule::DRIVE_PARAM + p));
-            addParam(createParam<RoundBlackKnob>(Vec(mX[p], pY[1]), module, SeetheModule::MORPH_PARAM + p));
-            addParam(createParam<RoundSmallBlackKnob>(Vec(cdwX[p], pY[2]), module, SeetheModule::CURVE_PARAM + p));
-            addParam(createParam<RoundSmallBlackKnob>(Vec(cdwX[p], pY[3]), module, SeetheModule::DRY_WET_PARAM + p));
+            addParam(createParam<LargePurpleKnob>(Vec(dX[p], pY[0]), module, SeetheModule::DRIVE_PARAM + p));
+            addParam(createParam<PurpleKnob>(Vec(mX[p], pY[1]), module, SeetheModule::MORPH_PARAM + p));
+            addParam(createParam<SmallPurpleKnob>(Vec(cdwX[p], pY[2]), module, SeetheModule::CURVE_PARAM + p));
+            addParam(createParam<SmallPurpleKnob>(Vec(cdwX[p], pY[3]), module, SeetheModule::DRY_WET_PARAM + p));
         }
 
         float cvY[4] = {217.67f, 233.886f, 255.308f, 271.523f};
@@ -373,6 +290,24 @@ struct SeethePanelWidget : ModuleWidget {
             
         }
 
+    }
+
+    //give struct to menu containing panel options
+    #include "Theme/PanelList.h" 
+
+    void appendContextMenu(Menu* menu) override {
+        SeetheModule* module = dynamic_cast<SeetheModule*>(this->module);
+        assert(module);
+
+        #include "Theme/CreatePanelMenu.h"
+    }
+
+    void step() override {
+        if (module) {
+            //change panel 
+            #include "Theme/UpdatePanel.h"
+        }
+        Widget::step();
     }
 
 };

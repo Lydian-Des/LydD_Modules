@@ -159,6 +159,9 @@ struct QuantModule : Module
         NUM_LIGHTS
     };
 
+    #include "Theme/PanelVars.h"
+
+
     NotePicker* QT;
     rack::dsp::BooleanTrigger _modeSwitch;
     rack::dsp::BooleanTrigger _newNote[4];
@@ -229,6 +232,9 @@ struct QuantModule : Module
         QT = new (NotePicker);
 
         clear();
+
+        #include "Theme/setDefaultInit.h"
+
        
     }
     ~QuantModule() {
@@ -461,6 +467,9 @@ struct QuantModule : Module
     json_t* dataToJson() override {
         json_t* rootJ = json_object();
 
+        json_t* panelJ = json_integer(currPanel);
+        json_object_set_new(rootJ, "Panel", panelJ);
+
         json_t* modeJ = json_boolean(PageMode);
         json_object_set_new(rootJ, "Qmode",modeJ);
 
@@ -507,6 +516,10 @@ struct QuantModule : Module
     }
 
     void dataFromJson(json_t* rootJ) override {
+
+        json_t* panelJ = json_object_get(rootJ, "Panel");
+        if (panelJ) currPanel = json_integer_value(panelJ);
+
         json_t* modeJ = json_object_get(rootJ, "Qmode");
         PageMode = json_boolean_value(modeJ);
 
@@ -614,19 +627,24 @@ struct QuantPanelWidget : ModuleWidget {
 
     //include struct for logo here so it has modules name
     #include "Theme/LogoLight.h"
+    std::string panel;
+
 
     QuantPanelWidget(QuantModule* module) {
         setModule(module);
-		setPanel(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Quantizer_panel.svg")));
+        panel = PANEL;
+        //set panel on init
+        #include "Theme/initChoosePanel.h"
+		//setPanel(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Quantizer_panel.svg")));
 
 		addChild(createWidget<ScrewSilver>(Vec(15, 0)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 0)));
 		addChild(createWidget<ScrewSilver>(Vec(15, 365)));
 		addChild(createWidget<ScrewSilver>(Vec(box.size.x - 30, 365)));
 
-        addParam(createParam<RoundBlackKnob>(Vec(12.188, 201.491), module, QuantModule::TRANS_PARAM));
-        addParam(createParam<VCVButton>(Vec(139.557, 37.698), module, QuantModule::Q_MODE_BUTTON));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(143, 132.5), module, QuantModule::BANK_PARAM));
+        addParam(createParam<PurpleKnob>(Vec(12.188, 201.491), module, QuantModule::TRANS_PARAM));
+        addParam(createParam<LilButton>(Vec(138.557, 36.698), module, QuantModule::Q_MODE_BUTTON));
+        addParam(createParam<SmallPurpleKnob>(Vec(143, 132.5), module, QuantModule::BANK_PARAM));
 
         std::vector<Vec> notePos = {
             (Vec(14.398, 98.894)),  //C
@@ -653,9 +671,9 @@ struct QuantPanelWidget : ModuleWidget {
         float lsY1 = 283.f;
         float lsY2 = 311.7f;
         float lsY3 = 340.5f;
-        addInput(createInput<PurplePort>(Vec(lsX, 243), module, QuantModule::TRANS_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(lsX +3, 246), module, QuantModule::TRANS_INPUT));
         addInput(createInput<PurplePort>(Vec(145.5, 204), module, QuantModule::POLY_INPUT));
-        addInput(createInput<PurplePort>(Vec(145.5, 169.28), module, QuantModule::BANK_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(148.5, 172.28), module, QuantModule::BANK_INPUT));
 
         for (int p = 0; p < 4; ++p) {
 
@@ -677,8 +695,6 @@ struct QuantPanelWidget : ModuleWidget {
 
 
         if (module) {
-
-
             //must be called 'logoPos'for all modules 
             Vec logoPos = Vec(((15.f * HP) / 2.f) - 12.5, 363.f);
             QuantModule* module = dynamic_cast<QuantModule*>(this->module);
@@ -686,6 +702,24 @@ struct QuantPanelWidget : ModuleWidget {
             #include "Theme/LogoChild.h"
         }
        
+    }
+
+    //give struct to menu containing panel options
+    #include "Theme/PanelList.h" 
+
+    void appendContextMenu(Menu* menu) override {
+        QuantModule* module = dynamic_cast<QuantModule*>(this->module);
+        assert(module);
+
+        #include "Theme/CreatePanelMenu.h"
+    }
+
+    void step() override {
+        if (module) {
+            //change panel 
+            #include "Theme/UpdatePanel.h"
+        }
+        Widget::step();
     }
 
 };

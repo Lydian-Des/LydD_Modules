@@ -76,6 +76,12 @@ extern Model* modelSwitch;
 extern Model* modelQuant;
 extern Model* modelReflect;
 extern Model* modelCanyon;
+extern Model* modelChasm;
 extern Model* modelSeethe;
+extern Model* modelLana;
+extern Model* modelFlutter;
+extern Model* modelFlitter;
+extern Model* modelFlatter;
+
 
 

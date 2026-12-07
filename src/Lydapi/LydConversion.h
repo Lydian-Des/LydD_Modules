@@ -6,8 +6,17 @@ namespace LydD {
 
     //various frequency and time conversions
 
-    float VoltToFreq(float voltage, float refVolt, float refFreq);
+    template<typename T = float, typename P = T>
+    T VoltToFreq(T volt, P refvolt, P reffreq) {
+        // Calculate the number of octaves
+        T toNote = (volt - refvolt);
+        // Calculate the frequency based on octaves and the reference frequency
+        T toFreq = reffreq * pow(T(2), toNote);
+        return toFreq;
+    
+    }
 
+    template<>
     rack::simd::float_4 VoltToFreq(rack::simd::float_4 voltage, rack::simd::float_4 refVolt, rack::simd::float_4 refFreq);
     
     //found via stackoverflow forum post
@@ -81,25 +90,9 @@ namespace LydD {
         return 1.f + order[0] + order[1] + order[2] + order[3] + order[4] + order[5];
     }
 
-    template <typename T = float>
-    T SecToSample(T sec, float samplerate) {
-        return sec * samplerate;
-    }
-    template <typename T = float>
-    T MeterToSample(T meters, float samplerate) {
-        float sos = 343.2; //meters per second speed of sound
-        T sec = meters / sos;
-        return SecToSample(sec, samplerate);
-    }
-    template <typename T = float>
-    T MSToSample(T ms, float samplerate) {
-        return (ms * 0.001f) * samplerate;
-    }
-    template <typename T = float>
-    T MSToFreq(T ms) {
-        ms = (ms == 0) ? (T)1 : ms;
-        return 1000.f / ms;
-    }
+    //conversions between various frequency types to and from samples etc
+    //not fully fleshy yet
+
     template <typename T = float>
     T SampleToFreq(T samples, float samplerate) {
         T mask = 0;
@@ -113,6 +106,44 @@ namespace LydD {
         freq = rack::simd::ifelse((freq == mask), (T)1, freq);
         return samplerate / freq;
     }
+    template <typename T = float>
+    T SecToSample(T sec, float samplerate) {
+        return sec * samplerate;
+    }
+    template <typename T = float>
+    T SecToFreq(T sec, float samplerate) {
+        T ss = SecToSample(sec, samplerate);
+        return SampleToFreq(ss, samplerate);
+    }
+    template <typename T = float>
+    T FreqToSec(T freq, float samplerate) {
+        T ss = FreqToSampleF(freq, samplerate);
+        return ss / samplerate;
+    }
+
+    template <typename T = float>
+    T MeterToSample(T meters, float samplerate) {
+        float sos = 343.2; //meters per second speed of sound
+        T sec = meters / sos;
+        return SecToSample(sec, samplerate);
+    }
+    template <typename T = float>
+    T MeterToFreq(T meters, float samplerate) {
+        float sos = 343.2; //meters per second speed of sound
+        T sec = meters / sos;
+        T samp = SecToSample(sec, samplerate);
+        return SampleToFreq(samp, samplerate);
+    }
+    template <typename T = float>
+    T MSToSample(T ms, float samplerate) {
+        return (ms * 0.001f) * samplerate;
+    }
+    template <typename T = float>
+    T MSToFreq(T ms) {
+        ms = (ms == 0) ? (T)1 : ms;
+        return 1000.f / ms;
+    }
+
 
     enum class Frequency_Types {
         HZ,
@@ -121,9 +152,33 @@ namespace LydD {
         SECONDS,
         MILLI_SECONDS
     };
+    template<typename T = float>
+    T TypeToFrequencyConvert(T f, LydD::Frequency_Types type, float sr = 44100.f) {
+        switch (type) {
+        default: {}
+        case LydD::Frequency_Types::HZ: {
+            return f; //a bit silly
+        }
+        case LydD::Frequency_Types::SAMPLES: {
+            return SampleToFreq(f, sr);
+        }
+        case LydD::Frequency_Types::METERS: {
+            return MeterToFreq(f, sr);
+        }
+        case LydD::Frequency_Types::SECONDS: {
+            return SecToFreq(f, sr);
+        }
+        case LydD::Frequency_Types::MILLI_SECONDS: {
+            return MSToFreq(f);
+        }
+        
+        }
+    
+    }
+
     //all return fractional value except Type::SAMPLES, which is just hiding floor
     template<typename T = float>
-    T FrequencyToSampleConvert(T f, LydD::Frequency_Types type, float sr) {
+    T FrequencyToSampleConvert(T f, LydD::Frequency_Types type, float sr = 44100.f) {
 
         switch (type) {
         default: {}
@@ -145,21 +200,6 @@ namespace LydD {
         }
     }
 
-    //get arrays aligned to 16
-    template <typename T = float, size_t S = 4>
-    struct alignas(16) niceBlock {
-        T* dat;
-        void Empty() {
-            std::memset(this->dat, 0, sizeof(T) * S);
-        }
-        niceBlock() {
-            this->dat = new T[S];
-            Empty();
-        }
-        ~niceBlock() {
-            delete[] this->dat;
-        }
-    };
 
 }
 

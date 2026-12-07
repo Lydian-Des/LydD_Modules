@@ -1,7 +1,4 @@
-
 #include "plugin.hpp"
-#include "Lydapi/LydDelayLine.h"
-#include <bit>
 
 #define MODULE_NAME SimoneModule
 #define PANEL "Simone_panel.svg"
@@ -82,6 +79,8 @@ struct SimoneModule : Module
     rack::dsp::TRCFilter<rack::simd::float_4> dcRemoveY;
     rack::dsp::TRCFilter<rack::simd::float_4> clickRemoveX;
     rack::dsp::TRCFilter<rack::simd::float_4> clickRemoveY;
+
+    
     rack::dsp::BooleanTrigger _speedchange;
     rack::dsp::BooleanTrigger _drawtick;
 
@@ -112,6 +111,7 @@ struct SimoneModule : Module
         SPEED3_INPUT,
         SPEED4_INPUT,
         FM_INPUT,
+        FM_KNOB_INPUT,
         FILTER_INPUT,
         POSITION1_INPUT,
         POSITION2_INPUT,
@@ -151,7 +151,7 @@ struct SimoneModule : Module
     SimoneModule() {
         config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
         configParam(SPEED_PARAM, -4.f, 4.f, 0.f, "Speed");
-        configParam(FM_PARAM, -1.f, 1.f, 0.f, "FM");
+        configParam(FM_PARAM, -1.f, 1.f, 0.f, "Phase Replace");
         configParam(FILTER_PARAM, -1.f, 1.f, 0.f, "LP/HP");
         configParam(POSITION1_PARAM, -1.5, 1.5, 0.0f, "Pos1");
         configParam(POSITION2_PARAM, -1.5, 1.5, 0.0f, "Pos2");
@@ -175,7 +175,8 @@ struct SimoneModule : Module
         configInput(SPEED2_INPUT, "Speed - 2");
         configInput(SPEED3_INPUT, "Speed - 3");
         configInput(SPEED4_INPUT, "Speed - 4");
-        configInput(FM_INPUT, "Frequency Mod");
+        configInput(FM_INPUT, "Phase Replace");
+        configInput(FM_KNOB_INPUT, "Replace Amount");
         configInput(FILTER_INPUT, "LP/HP");
         configInput(POSITION1_INPUT, "Position -1");
         configInput(POSITION2_INPUT, "Position -2");
@@ -246,6 +247,7 @@ struct SimoneModule : Module
     bool isinPOS3 = false;
     bool isinPOS4 = false;
     bool isinFM = false;
+    bool isinFMamt = false;
     bool isinPM = false;
     bool isinSpeed1 = false;
     bool isinSpeed2 = false;
@@ -323,6 +325,7 @@ struct SimoneModule : Module
         isinPOS3 = inputs[POSITION3_INPUT].isConnected();
         isinPOS4 = inputs[POSITION4_INPUT].isConnected();
         isinFM = inputs[FM_INPUT].isConnected();
+        isinFMamt = inputs[FM_KNOB_INPUT].isConnected();
         isinPM = inputs[FILTER_INPUT].isConnected();
         isinSpeed1 = inputs[SPEED1_INPUT].isConnected();
         isinSpeed2 = inputs[SPEED2_INPUT].isConnected();
@@ -377,11 +380,11 @@ struct SimoneModule : Module
             pitchoffset[i] = exponlerp(0.5f, 2.f, -1.f, 1.f, params[OFFSET_PARAMS + i].value / 12.f);
         }
         float baseFreq = range;
-        float basePitch = VoltToFreq(params[SPEED_PARAM].value, 0.0, baseFreq);
-        float timePitch1 = (isinSpeed1) ? VoltToFreq(params[SPEED_PARAM].value + inputs[SPEED1_INPUT].getVoltage(0), 0.0, baseFreq) : basePitch;
-        float timePitch2 = ((isinSpeed2) ? VoltToFreq(params[SPEED_PARAM].value + inputs[SPEED2_INPUT].getVoltage(0), 0.0, baseFreq) : timePitch1);
-        float timePitch3 = ((isinSpeed3) ? VoltToFreq(params[SPEED_PARAM].value + inputs[SPEED3_INPUT].getVoltage(0), 0.0, baseFreq) : timePitch2);
-        float timePitch4 = ((isinSpeed4) ? VoltToFreq(params[SPEED_PARAM].value + inputs[SPEED4_INPUT].getVoltage(0), 0.0, baseFreq) : timePitch3);
+        float basePitch = VoltToFreq(params[SPEED_PARAM].value, 0.f, baseFreq);
+        float timePitch1 = (isinSpeed1) ? VoltToFreq(params[SPEED_PARAM].value + inputs[SPEED1_INPUT].getVoltage(0), 0.f, baseFreq) : basePitch;
+        float timePitch2 = ((isinSpeed2) ? VoltToFreq(params[SPEED_PARAM].value + inputs[SPEED2_INPUT].getVoltage(0), 0.f, baseFreq) : timePitch1);
+        float timePitch3 = ((isinSpeed3) ? VoltToFreq(params[SPEED_PARAM].value + inputs[SPEED3_INPUT].getVoltage(0), 0.f, baseFreq) : timePitch2);
+        float timePitch4 = ((isinSpeed4) ? VoltToFreq(params[SPEED_PARAM].value + inputs[SPEED4_INPUT].getVoltage(0), 0.f, baseFreq) : timePitch3);
         timePitch2 *= pitchoffset[0];
         timePitch3 *= pitchoffset[1];
         timePitch4 *= pitchoffset[2];
@@ -418,8 +421,15 @@ struct SimoneModule : Module
     void generateOutput(const ProcessArgs& args) {
 
         //try to get this audio insie the unit circle
-        float FM1 = (isinFM) ? (inputs[FM_INPUT].getVoltage(0) * params[FM_PARAM].value) / 10.f : 0.f;
-        float FM2 = FMPhaseSeparate.process(FM1);
+        float fmpar = params[FM_PARAM].value;
+        fmpar *= (isinFMamt) ? inputs[FM_KNOB_INPUT].getVoltage(0) / 5.f : 1.f;
+        float fmsg = LydD::sgn(fmpar);
+        rack::simd::float_4 fmpar4{ fmpar };
+        float fm1 = (isinFM) ? (inputs[FM_INPUT].getVoltage(0) * fmpar) / 5.f : 0.f;
+        float fm2 = FMPhaseSeparate.process(fm1);
+        rack::simd::float_4 FM1{ fm1, -fm1, fm1, -fm1 };
+        rack::simd::float_4 FM2{ fm2, -fm2, fm2, -fm2 };
+
         incrementPhase(timePitch, args.sampleRate, &DT, rack::simd::float_4(_2_PI));
 
             float ain = (isinA) ? lerp(-_PI, _PI, -5.f, 5.f, inputs[A_INPUT].getVoltage(0)) : 0.f;
@@ -462,12 +472,17 @@ struct SimoneModule : Module
             float Inplace4 = rack::math::clamp(PlacePar[3] * (placeCasc4), -2.f, 2.f);
             PlaceInX = rack::simd::float_4{ Inplace1, Inplace2, -Inplace3 * 2, -Inplace4 * 2 };
             PlaceInY = rack::simd::float_4{ Inplace1 * 2, -Inplace2 * 2, Inplace3, -Inplace4 };
-            
+            rack::simd::float_4 ph_crossX = base_crossfade(rack::simd::sin(DT), FM1 * fmsg, rack::simd::abs(fmpar4));
+            rack::simd::float_4 ph_crossY = base_crossfade(rack::simd::cos(DT), FM2 * fmsg, rack::simd::abs(fmpar4));
+            PlaceX = PlaceInX + ph_crossX * Tradius;
+            PlaceY = PlaceInY + ph_crossY * Tradius;
+            Xs = PlaceX;
+            Ys = PlaceY;
             //phase becomes placement in space and this is where 'FM happens cuz it is of course actually PM
-            PlaceX.v = (PlaceInX.v + sse_mathfun_sin_ps(DT.v + FM1) * Tradius) ;
+            /*PlaceX.v = (PlaceInX.v + sse_mathfun_sin_ps(DT.v + FM1) * Tradius) ;
             PlaceY.v = (PlaceInY.v + sse_mathfun_cos_ps(DT.v + FM2) * Tradius) ;
             Xs.v = PlaceX.v;
-            Ys.v = PlaceY.v; 
+            Ys.v = PlaceY.v; */
 
             for (int p = 0; p < maxsize; ++p) {
                 rack::simd::float_4 P(p);
@@ -484,19 +499,6 @@ struct SimoneModule : Module
                 Xouts = rack::simd::ifelse(P == nearcurr, Xlerp, Xouts);
                 Youts = rack::simd::ifelse(P == nearcurr, Ylerp, Youts);
 
-                /*for (int s = 0; s < 4; ++s) {
-                    float itbelow = 0;
-                    float itabove = 1;
-
-                    if (P[s] == (int)Current[s]) {
-                        itabove = Current[s] - (int)Current[s];
-                        itbelow = 1.0 - itabove;
-                        Xouts[s] = (itabove * Xs[s]) + (itbelow * Xsprev[s]);
-                        Youts[s] = -((itabove * Ys[s]) + (itbelow * Ysprev[s]));
-                        
-                    }
-                    
-                }*/
             }
 
             rack::simd::float_4 Xoutend = Xouts;
@@ -511,8 +513,8 @@ struct SimoneModule : Module
             clickRemoveY.process(Youtend);
             Xoutend = clickRemoveX.lowpass();
             Youtend = clickRemoveY.lowpass();
-            Xoutend = filty[0].process(Xoutend * 12.f, cutoff);
-            Youtend = filty[1].process(Youtend * 12.f, cutoff);
+            Xoutend = filty[0].process(Xoutend * 8.f, cutoff);
+            Youtend = filty[1].process(Youtend * 8.f, cutoff);
             
             outputs[X_1_OUTPUT].setVoltage(Xoutend[0], 0);
             outputs[Y_1_OUTPUT].setVoltage(Youtend[0], 0);
@@ -527,14 +529,14 @@ struct SimoneModule : Module
             for (int m = 0; m < 4; ++m) {
                 mixX += Xoutend[m];
             }
-            mixX *= 0.25f;
+            mixX *= 0.35f;
             outputs[MIX_X_OUTPUT].setVoltage(mixX, 0);
 
             float mixY = 0.f;
             for (int m = 0; m < 4; ++m) {
                 mixY += Youtend[m];
             }
-            mixY *= 0.25f;
+            mixY *= 0.35f;
             outputs[MIX_Y_OUTPUT].setVoltage(mixY, 0);
     }
 
@@ -791,22 +793,22 @@ struct SimonePanelWidget : ModuleWidget {
 
         addChild(createLightCentered<MediumLight<RedGreenBlueLight>>(Vec(273, 60), module, SimoneModule::RANGE_LIGHTS));
 
-        addParam(createParam<RoundHugeBlackKnob>(Vec(123, 158), module, SimoneModule::SPEED_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(234, 150), module, SimoneModule::FM_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(234, 190), module, SimoneModule::FILTER_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(43, 235), module, SimoneModule::POSITION1_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(43, 269), module, SimoneModule::POSITION2_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(43, 303), module, SimoneModule::POSITION3_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(43, 338), module, SimoneModule::POSITION4_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(40, 119), module, SimoneModule::WAVE_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(40, 160), module, SimoneModule::T_RAD_PARAM));
+        addParam(createParam<HugePurpleKnob>(Vec(123, 158), module, SimoneModule::SPEED_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(237, 145), module, SimoneModule::FM_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(234, 190), module, SimoneModule::FILTER_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(43, 235), module, SimoneModule::POSITION1_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(43, 269), module, SimoneModule::POSITION2_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(43, 303), module, SimoneModule::POSITION3_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(43, 338), module, SimoneModule::POSITION4_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(40, 119), module, SimoneModule::WAVE_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(40, 160), module, SimoneModule::T_RAD_PARAM));
         addParam(createParam<Trimpot>(Vec(40, 192), module, SimoneModule::GAIN_ATTEN_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(40, 37), module, SimoneModule::A_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(40, 78), module, SimoneModule::B_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(231, 235), module, SimoneModule::ITER1_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(231, 269), module, SimoneModule::ITER2_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(231, 303), module, SimoneModule::ITER3_PARAM));
-        addParam(createParam<RoundSmallBlackKnob>(Vec(231, 338), module, SimoneModule::ITER4_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(40, 37), module, SimoneModule::A_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(40, 78), module, SimoneModule::B_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(231, 235), module, SimoneModule::ITER1_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(231, 269), module, SimoneModule::ITER2_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(231, 303), module, SimoneModule::ITER3_PARAM));
+        addParam(createParam<SmallPurpleKnob>(Vec(231, 338), module, SimoneModule::ITER4_PARAM));
         addParam(createParam<Trimpot>(Vec(105, 251), module, SimoneModule::OFFSET_PARAMS + 0));
         addParam(createParam<Trimpot>(Vec(178, 251), module, SimoneModule::OFFSET_PARAMS + 1));
         addParam(createParam<Trimpot>(Vec(205, 226), module, SimoneModule::OFFSET_PARAMS + 2));
@@ -818,16 +820,17 @@ struct SimonePanelWidget : ModuleWidget {
         addInput(createInput<PurplePort>(Vec(118.5, 225), module, SimoneModule::SPEED2_INPUT));
         addInput(createInput<PurplePort>(Vec(158.5, 225), module, SimoneModule::SPEED3_INPUT));
         addInput(createInput<PurplePort>(Vec(188.5, 199), module, SimoneModule::SPEED4_INPUT));
-        addInput(createInput<PurplePort>(Vec(266, 165), module, SimoneModule::FM_INPUT));
-        addInput(createInput<PurplePort>(Vec(266, 202), module, SimoneModule::FILTER_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(269, 168), module, SimoneModule::FM_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(269, 128), module, SimoneModule::FM_KNOB_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(269, 205), module, SimoneModule::FILTER_INPUT));
         addInput(createInput<PurplePort>(Vec(10, 235), module, SimoneModule::POSITION1_INPUT));
         addInput(createInput<PurplePort>(Vec(10, 269), module, SimoneModule::POSITION2_INPUT));
         addInput(createInput<PurplePort>(Vec(10, 303), module, SimoneModule::POSITION3_INPUT));
         addInput(createInput<PurplePort>(Vec(10, 338), module, SimoneModule::POSITION4_INPUT));
-        addInput(createInput<PurplePort>(Vec(10, 136), module, SimoneModule::WAVE_INPUT));
-        addInput(createInput<PurplePort>(Vec(10, 177), module, SimoneModule::T_RAD_INPUT));
-        addInput(createInput<PurplePort>(Vec(10, 54), module, SimoneModule::A_INPUT));
-        addInput(createInput<PurplePort>(Vec(10, 95), module, SimoneModule::B_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 139), module, SimoneModule::WAVE_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 180), module, SimoneModule::T_RAD_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 57), module, SimoneModule::A_INPUT));
+        addInput(createInput<SmallSilverPort>(Vec(13, 98), module, SimoneModule::B_INPUT));
         addInput(createInput<PurplePort>(Vec(266, 235), module, SimoneModule::ITER1_INPUT));
         addInput(createInput<PurplePort>(Vec(266, 269), module, SimoneModule::ITER2_INPUT));
         addInput(createInput<PurplePort>(Vec(266, 303), module, SimoneModule::ITER3_INPUT));
