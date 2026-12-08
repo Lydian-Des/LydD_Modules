@@ -62,8 +62,6 @@ struct ChasmModule : Module
     };
     enum OutputIds {
         ENUMS(AUDIO_OUTPUT, 2),
-        TESTOUT,
-        TESTOUT2,
         NUM_OUTPUTS
     };
     enum LightIds {
@@ -273,8 +271,7 @@ struct ChasmModule : Module
         float duckIn = isinDuck ? inputs[DUCKER_INPUT].getVoltage(0) : 0.f;
         _ducker.trigger(duckIn >= 0.5f, args.sampleTime);
         _ducker.process(args.sampleTime);
-        slew_duck = rack::math::clamp(_ducker.getEnvelope() * ducklevelPar, 0.f, 2.f);
-        outputs[TESTOUT].setVoltage(_FDN.Decay, 0);
+        slew_duck = rack::math::clamp(_ducker.getEnvelope() * ducklevelPar, 0.f, 2.f);                                                                        
     }
 
     void setOutputs(const ProcessArgs& args) {
@@ -465,9 +462,6 @@ struct ChasmModule : Module
                                       _FDN.mouth_dists[6], _FDN.mouth_dists[7] };
         sgrp2 = SampleToFreq(sgrp2, args.sampleRate);
         incrementPhase(sgrp2 * 0.5f, args.sampleRate, &seph_phase[1]);
-
-        outputs[TESTOUT2].setVoltage(sgrp1[0], 0);
-
 
         rack::simd::float_4 lgrp1 = rack::simd::sin(seph_phase[0]) * 0.5f + 0.5f;
         rack::simd::float_4 lgrp2 = rack::simd::sin(seph_phase[1]) * 0.5f + 0.5f;
@@ -696,8 +690,7 @@ struct ChasmPanelWidget : ModuleWidget {
 
         addOutput(createOutput<PurplePort>(Vec(144.57, 344.11), module, ChasmModule::AUDIO_OUTPUT + 0));
         addOutput(createOutput<PurplePort>(Vec(179.80, 344.11 ), module, ChasmModule::AUDIO_OUTPUT + 1));
-        addOutput(createOutput<PurplePort>(Vec(14, 16), module, ChasmModule::TESTOUT));
-        addOutput(createOutput<PurplePort>(Vec(35, 16), module, ChasmModule::TESTOUT2));
+
         if (module) {  
             //must be called 'logoPos'for all modules 
             Vec logoPos = Vec(((15.f * HP) / 2.f), 363.f);
