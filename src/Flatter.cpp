@@ -257,14 +257,15 @@ struct FlatterModule : Module
     void foldandpass(const ProcessArgs& args) {
         float newinL = isinAud[0] ? inputs[AUDIO_IN + 0].getVoltage(0) : 0.f;
         float newinR = isinAud[1] ? inputs[AUDIO_IN + 1].getVoltage(0) : newinL;
-        FrameStereo<float, 2> newins(newinL, newinR);
+        FrameStereo<float, 2> newinsL1(newinL, newinR);
+        //FrameStereo<float, 2> newinsL2(newinR, newinR);
 
 
         bool crs = FeedCross < 0.f;
-        Lane1 = newins + (crs ? AP2 * FeedCross : AP1 * -FeedCross);
+        Lane1 = newinsL1 + (crs ? AP2 * FeedCross : AP1 * -FeedCross);
         Lane1 = smooth_clamp(Lane1, -9.f, 9.f, 2.f);
-        Lane2 = newins + (crs ? AP1 * FeedCross : AP2 * -FeedCross);
-        Lane1 = smooth_clamp(Lane2, -9.f, 9.f, 2.f);
+        Lane2 = newinsL1 + (crs ? AP1 * FeedCross : AP2 * -FeedCross);
+        Lane2 = smooth_clamp(Lane2, -9.f, 9.f, 2.f);
 
 
         AP1 = AP2s[0].process(Lane1);
@@ -434,7 +435,7 @@ struct FlatterPanelWidget : ModuleWidget {
         addChild(createLightCentered<FlatterStar1>(Vec(51.57, 146.17), module, FlatterModule::BAND_LIGHT));
         addChild(createLightCentered<FlatterStar2>(Vec(12.87, 163.15), module, FlatterModule::FOLD_LIGHT));
         addChild(createLightCentered<FlatterStar3>(Vec(49.64, 193.79), module, FlatterModule::CROSS_LIGHT));
-        addChild(createLightCentered<FlatterStar4>(Vec(5.66, 211.37), module, FlatterModule::MIX_LIGHT));
+        addChild(createLightCentered<FlatterStar4>(Vec(8.66, 211.37), module, FlatterModule::MIX_LIGHT));
 
 
         if (module) {
@@ -452,19 +453,19 @@ struct FlatterPanelWidget : ModuleWidget {
     //give struct to menu containing panel options
     //#include "Theme/PanelList.h" 
 
-    void appendContextMenu(Menu* menu) override {
+   /* void appendContextMenu(Menu* menu) override {
         FlatterModule* module = dynamic_cast<FlatterModule*>(this->module);
         assert(module);
         //#include "Theme/CreatePanelMenu.h"
-    }
+    }*/
 
-    void step() override {
+    /*void step() override {
         if (module) {
             //change panel 
             //#include "Theme/UpdatePanel.h"
         }
         Widget::step();
-    }
+    }*/
 
 };
 

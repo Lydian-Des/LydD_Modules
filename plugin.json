@@ -110,19 +110,19 @@
 			"slug": "Flutter_EVCA",
 			"name": "Flutter",
 			"description": "Auto-Envelope VCA",
-			"tags": [ "Utility" ]
+			"tags": [ "Utility", "Effect" ]
 		},
 		{
 			"slug": "Flitter_Filter",
 			"name": "Flitter",
-			"description": "Auto-Filter",
-			"tags": [ "Utility" ]
+			"description": "Multi-Mode Auto-Filter",
+			"tags": [ "Utility", "Filter", "Effect" ]
 		},
 		{
 			"slug": "Flatter_Allpass",
 			"name": "Flatter",
-			"description": "Dual Allpass Filter",
-			"tags": [ "Utility" ]
+			"description": "Dual Allpass Filter with WaveFolder",
+			"tags": [ "Utility", "Filter", "Effect" ]
 		}
 	]
 }

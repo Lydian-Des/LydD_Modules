@@ -79,7 +79,7 @@ namespace Envelope {
             return this->_EOCPulse.isHigh();
         }
 
-        void attack(T st) {
+        void attack(float st) {
             if (!this->Attacking) {
                 return;
             }
@@ -107,7 +107,7 @@ namespace Envelope {
             return;
 
         }
-        void release(T st) {
+        void release(float st) {
             if (this->is_finished) {
                 this->attack_phase = 0.f;
                 this->release_phase = 0.f;
@@ -129,6 +129,8 @@ namespace Envelope {
             return;
 
         }
+
+
     public:
 
         //give this one a child(params and delay set separately)
@@ -170,7 +172,7 @@ namespace Envelope {
 
         //snd gate(t) as bool > whatever level threshold
         // will retrigger if in looping mode
-        void trigger(bool t, T st) {
+        void trigger(bool t, float st) {
             this->is_triggered = this->_trigger.process(t);
             if (this->is_triggered) {
                 this->_epoch.reset();
@@ -180,7 +182,7 @@ namespace Envelope {
             this->time_since_trigger = this->_epoch.process(st);
         }
 
-        void process(T st) {
+        void process(float st) {
             if (loop_mode) {
                 if (self_start) {
                     this->Releasing = false;
@@ -268,7 +270,7 @@ namespace Envelope {
             return this->_EOCPulse.isHigh();
         }
 
-        void attack(T st) {
+        void attack(float st) {
             if (!this->Attacking) {
                 return;
             }
@@ -296,7 +298,7 @@ namespace Envelope {
             return;
 
         }
-        void release(T st) {
+        void release(float st) {
             if (this->is_finished) {
                 this->attack_phase = 0.f;
                 this->release_phase = 0.f;
@@ -325,8 +327,7 @@ namespace Envelope {
         }
     public:
 
-        //give this one a child(params and delay set separately)
-        //do only once on init probly
+
         void clear() {
             attack_time = 0.5f;
             release_time = 0.5f;
@@ -348,7 +349,8 @@ namespace Envelope {
         ~Couplable_Envelope() {
             if (child) child = nullptr;
         }
-
+        //give this one a child(params and delay set separately)
+        //do only once on init probly
         void set_child(Couplable_Envelope* c) {
             this->child = c;
         }
@@ -377,7 +379,7 @@ namespace Envelope {
         // //sustain will hold as long as (t) is high
         //if triggered, will stay triggered until next call of this function
         //only call highest parent trigger
-        void trigger(bool t, T st) {
+        void trigger(bool t, float st) {
             this->is_triggered = this->_trigger.process(t);
             if (this->is_triggered) {
                 this->_epoch.reset();
@@ -393,7 +395,7 @@ namespace Envelope {
         }
         //trig for when trigger and gate are separate
         //only children really use this
-        void trigger(bool t, bool g, T st) {
+        void trigger(bool t, bool g, float st) {
 
             this->is_triggered = this->_trigger.process(t);
             if (this->is_triggered) {
@@ -409,7 +411,7 @@ namespace Envelope {
             }
         }
 
-        void process(T st) {
+        void process(float st) {
             attack(st);
             release(st);
             this->Env_elope = this->attack_phase + this->release_phase;

@@ -145,8 +145,8 @@ struct ChasmModule : Module
         config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
         configParam(REVERB_SIZE_PARAM + 0, 0.015f, 1.f, 0.25f, "Room Size Left");
         configParam(REVERB_SIZE_PARAM + 1, 0.015f, 1.f, 0.25f, "Room Size Right");
-        configParam(RSIZE_CV_PARAM + 0, -1.f, 1.f, 0.f, "Room Size CV");
-        configParam(RSIZE_CV_PARAM + 1, -1.f, 1.f, 0.f, "Room Size CV");
+        configParam(RSIZE_CV_PARAM + 0, -1.f, 1.f, 0.f, "Room Size L CV");
+        configParam(RSIZE_CV_PARAM + 1, -1.f, 1.f, 0.f, "Room Size R CV");
         configParam(MATERIAL_PARAM + 0, 0.f, 1.f, 0.5f, "Spectrum");
         configParam(MATERIAL_PARAM + 1, 0.f, 1.f, 0.5f, "Absorbtion");
         configParam(MAT_CV_PARAM + 0, -1.f, 1.f, 0.f, "Spectrum CV");
@@ -167,7 +167,7 @@ struct ChasmModule : Module
         configParam(SMOOTH_PARAM, 0.f, 1.f, 0.8f, "Smooth Size");
         configParam(POST_FILT_PARAM, 0.f, 1.f, 0.f, "Post Filter Mix");
 
-        configSwitch(TIME_SCALE_SWITCH, 0.f, 2.f, 0.f, "Time-Scale");
+        configSwitch(TIME_SCALE_SWITCH, 0.f, 2.f, 0.f, "Size-Scale");
         configSwitch(HEAVE_SWITCH, 0.f, 2.f, 0.f, "Heave");
         configSwitch(GOOSE_SWITCH, 0.f, 1.f, 0.f, "Goose");
         

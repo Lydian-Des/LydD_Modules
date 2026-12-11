@@ -423,7 +423,7 @@ struct LanaPanelWidget : ModuleWidget {
 
     void step() override {
         if (module) {
-            //change panel 
+            //change panel --this one stilll needs the actual colors applied
             #include "Theme/UpdatePanel.h"
         }
         Widget::step();
