@@ -1,8 +1,9 @@
 {
-	"slug": "LydD-Modules_DEV",
-	"name": "LydD Modules_DEV",
+	"slug": "LydD-Modules",
+	"name": "LydD Modules",
 	"author": "Lydian",
 	"license": "GPL-3.0-or-later",
+	"sourceUrl": "https://github.com/Lydian-Des/LydD_Modules",
 	"version": "2.0.41",
 	"manualUrl": "https://github.com/Lydian-Des/LydD_Modules/blob/main/README.md",
 	"modules": [
@@ -55,7 +56,7 @@
 		{
 			"slug": "The-Onceler",
 			"name": "Onceler",
-			"description": "Gate",
+			"description": "Gate Waiter",
 			"tags": [ "Utility", "Clock modulator", "Switch" ]
 		},
 		{
